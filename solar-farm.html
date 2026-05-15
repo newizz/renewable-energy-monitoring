@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar Farm Monitoring · RE-Monitor Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body class="theme-solar">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html">หน้าหลัก</a>
+    <a href="solar-farm.html" class="active">Solar Farm</a>
+    <a href="solar-roof.html">Solar Roof</a>
+    <a href="wind-farm.html">Wind Farm</a>
+    <a href="bess.html">BESS</a>
+    <a href="grid-management.html">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Module 1 · Beginner Track</span>
+    <h1>☀️ Solar Farm Monitoring</h1>
+    <p>เรียนรู้การ Monitor โรงไฟฟ้าโซลาร์เซลล์ขนาดใหญ่ (Utility-scale Solar PV)
+      ตั้งแต่ Irradiance ที่ตกกระทบแผงจนถึง Energy ที่ขายเข้า Grid
+      พร้อม Live Mock Data, SCADA Diagram และ Fault Simulator</p>
+  </section>
+
+  <!-- ====================================================
+       SECTION 1 - CONCEPT
+  ===================================================== -->
+  <section class="section" id="concept">
+    <div class="section-header">
+      <h2><span class="num">1</span> Concept: โรงไฟฟ้าโซลาร์ทำงานอย่างไร</h2>
+      <span class="lead">5 นาทีอ่าน · ปูพื้นฐาน</span>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>Power Flow แบบง่าย</h3>
+        <p style="color: var(--text-2)">
+          แสงอาทิตย์ตกกระทบ <strong style="color: var(--solar)">PV Module</strong> →
+          สร้างไฟฟ้ากระแสตรง (DC) → ผ่าน <strong style="color: var(--solar)">Combiner Box</strong>
+          รวมหลาย ๆ string → ส่งเข้า <strong style="color: var(--solar)">Inverter</strong>
+          แปลงเป็นไฟฟ้ากระแสสลับ (AC) → ผ่าน <strong style="color: var(--solar)">Transformer</strong>
+          แปลงเป็นแรงดันสูง → ส่งเข้า <strong style="color: var(--solar)">Grid (PCC)</strong>
+        </p>
+        <div class="tip">
+          <strong>💡 Operator Tip:</strong> ในห้อง Control Room เราจะดู Power Flow จากซ้ายไปขวา
+          ถ้า output ที่ Grid (ฝั่งขวา) ตก ต้องเดินย้อนกลับมาฝั่งซ้ายเพื่อหาว่าจุดไหนทำให้พลังงานหายไป
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="analogy">
+          <div class="ico">🚰</div>
+          <h4>Analogy: เปรียบเทียบกับน้ำในท่อ</h4>
+          <p style="margin: 8px 0 0; color: var(--text-2)">
+            ลองคิดว่าแสงอาทิตย์คือ <strong>ฝนตก</strong>, แผงโซลาร์คือ <strong>ถังรับน้ำ</strong>,
+            สายไฟ DC คือ <strong>ท่อน้ำ</strong>, Inverter คือ <strong>ปั๊มน้ำ</strong>
+            ที่เปลี่ยนแรงดันให้เข้าระบบประปาเมือง (Grid) ได้
+            <br><br>
+            <strong>Voltage</strong> = แรงดันน้ำ ·
+            <strong>Current</strong> = ปริมาณน้ำต่อวินาที ·
+            <strong>Power</strong> = แรงดัน × ปริมาณ
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: เจาะลึกการทำงานของ PV Cell</summary>
+      <p style="color: var(--text-2)">
+        Photovoltaic Effect คือปรากฏการณ์ที่ photons จาก sunlight ชนกับ silicon semiconductor
+        ทำให้เกิด electron-hole pair ในชั้น P-N junction กระแสไฟตรง (DC) ที่ได้ขึ้นกับ:
+      </p>
+      <ul style="color: var(--text-2)">
+        <li><strong>Irradiance (G)</strong> — ยิ่งสูง กระแสยิ่งสูง (เป็นสัดส่วนตรง)</li>
+        <li><strong>Cell Temperature (Tc)</strong> — ยิ่งร้อน แรงดันยิ่งตก (negative temp coefficient ของ Voc ~ -0.30%/°C)</li>
+        <li><strong>Angle of Incidence</strong> — มุมที่แสงตกกระทบ ยิ่งตั้งฉาก ยิ่งดี</li>
+      </ul>
+      <p style="color: var(--text-2)"><strong>Reference standard:</strong> IEC 61215 (Module qualification), IEC 61724-1 (Monitoring)</p>
+    </details>
+  </section>
+
+  <!-- ====================================================
+       SECTION 2 - LIVE MOCK DATA
+  ===================================================== -->
+  <section class="section" id="live">
+    <div class="section-header">
+      <h2><span class="num">2</span> Live Dashboard (Mock Data)</h2>
+      <span class="lead"><span class="live-dot"></span>SIMULATED · Updates every 3s</span>
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="grid cols-4">
+      <div class="kpi">
+        <div class="label">⚡ Active Power</div>
+        <div class="value" id="kpi-power">0.0<span class="unit">MW</span></div>
+        <div class="delta" id="kpi-power-delta">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">☀️ Irradiance (POA)</div>
+        <div class="value" id="kpi-irr">0<span class="unit">W/m²</span></div>
+        <div class="delta flat">Clear sky</div>
+      </div>
+      <div class="kpi">
+        <div class="label">📊 Performance Ratio</div>
+        <div class="value" id="kpi-pr">0<span class="unit">%</span></div>
+        <div class="delta" id="kpi-pr-delta">Target ≥ 80%</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🌡️ Module Temp</div>
+        <div class="value" id="kpi-temp">25<span class="unit">°C</span></div>
+        <div class="delta" id="kpi-temp-delta">Ambient + ΔT</div>
+      </div>
+    </div>
+
+    <!-- Power vs Irradiance chart -->
+    <div class="grid cols-2" style="margin-top: 18px;">
+      <div class="card">
+        <h3>กราฟ Power &amp; Irradiance (24h)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          Power output (เส้นทึบ) ควรเป็นสัดส่วนกับ Irradiance (เส้นพื้นที่เหลือง)
+          ถ้าสองเส้นนี้ไม่ตามกัน → มี fault!
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-power"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>String-level Current (DC)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          ทุก string ในกลุ่มเดียวกันควรมีกระแสใกล้กัน
+          ถ้ามี string ที่ต่ำกว่าเพื่อน &gt; 5% → สงสัย soiling/shading/module fault
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-strings"></canvas></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: สูตร Performance Ratio (PR) จาก IEC 61724-1</summary>
+      <p style="color: var(--text-2)">
+        PR = <code style="background:var(--bg-2); padding:2px 6px; border-radius:4px;">E_AC / (H_POA / G_STC × P_nominal)</code>
+      </p>
+      <ul style="color: var(--text-2)">
+        <li><strong>E_AC</strong> = พลังงานไฟฟ้ารวมที่ส่งออก (kWh)</li>
+        <li><strong>H_POA</strong> = Total in-plane irradiation (kWh/m²)</li>
+        <li><strong>G_STC</strong> = 1000 W/m² (Standard Test Condition)</li>
+        <li><strong>P_nominal</strong> = DC capacity at STC (kWp)</li>
+      </ul>
+      <p style="color: var(--text-2)">
+        <strong>Industry benchmark (IEA PVPS 2024):</strong>
+        Modern PV plants ควรมี PR ระหว่าง <strong>80–85%</strong>
+        ถ้าต่ำกว่า 75% เป็นเวลานาน ๆ ต้อง investigate
+      </p>
+    </details>
+  </section>
+
+  <!-- ====================================================
+       SECTION 3 - SCADA DIAGRAM (Interactive)
+  ===================================================== -->
+  <section class="section" id="diagram">
+    <div class="section-header">
+      <h2><span class="num">3</span> Interactive Single-Line Diagram (SLD)</h2>
+      <span class="lead">คลิกที่ component เพื่อดูรายละเอียด</span>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1000 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sunGrad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+          <linearGradient id="panelGrad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#1e3a8a"/>
+            <stop offset="100%" stop-color="#1e40af"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Sun -->
+        <g class="hotspot" data-key="sun">
+          <circle cx="80" cy="70" r="34" fill="url(#sunGrad)"/>
+          <g stroke="#fbbf24" stroke-width="3">
+            <line x1="80" y1="20" x2="80" y2="10"/>
+            <line x1="80" y1="130" x2="80" y2="120"/>
+            <line x1="30" y1="70" x2="20" y2="70"/>
+            <line x1="140" y1="70" x2="130" y2="70"/>
+            <line x1="42" y1="32" x2="34" y2="24"/>
+            <line x1="126" y1="108" x2="118" y2="100"/>
+            <line x1="42" y1="108" x2="34" y2="116"/>
+            <line x1="126" y1="32" x2="118" y2="24"/>
+          </g>
+          <text x="80" y="155" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">Sun (Irradiance)</text>
+        </g>
+
+        <!-- Light arrows down to panels -->
+        <g stroke="#fbbf24" stroke-width="1.5" fill="none" opacity="0.5">
+          <line x1="180" y1="100" x2="220" y2="170" marker-end="url(#ar)"/>
+          <line x1="180" y1="120" x2="240" y2="180"/>
+          <line x1="200" y1="100" x2="280" y2="180"/>
+        </g>
+
+        <!-- PV array -->
+        <g class="hotspot" data-key="pv">
+          <rect x="200" y="180" width="160" height="80" fill="url(#panelGrad)" stroke="#3b82f6" stroke-width="2" rx="4"/>
+          <g stroke="#1d4ed8" stroke-width="0.5">
+            <line x1="200" y1="200" x2="360" y2="200"/>
+            <line x1="200" y1="220" x2="360" y2="220"/>
+            <line x1="200" y1="240" x2="360" y2="240"/>
+            <line x1="240" y1="180" x2="240" y2="260"/>
+            <line x1="280" y1="180" x2="280" y2="260"/>
+            <line x1="320" y1="180" x2="320" y2="260"/>
+          </g>
+          <text x="280" y="285" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="600">PV Array (DC)</text>
+        </g>
+
+        <!-- DC cable -->
+        <line x1="360" y1="220" x2="440" y2="220" stroke="#fbbf24" stroke-width="3" class="flow-line"/>
+
+        <!-- Combiner Box -->
+        <g class="hotspot" data-key="combiner">
+          <rect x="440" y="190" width="80" height="60" fill="#374151" stroke="#9ca3af" stroke-width="2" rx="4"/>
+          <text x="480" y="220" text-anchor="middle" fill="#e5e7eb" font-size="11" font-weight="600">Combiner</text>
+          <text x="480" y="237" text-anchor="middle" fill="#e5e7eb" font-size="11">Box</text>
+          <text x="480" y="275" text-anchor="middle" fill="#9ca3af" font-size="11">DCDB</text>
+        </g>
+
+        <line x1="520" y1="220" x2="600" y2="220" stroke="#fbbf24" stroke-width="3" class="flow-line"/>
+
+        <!-- Inverter -->
+        <g class="hotspot" data-key="inverter">
+          <rect x="600" y="180" width="100" height="80" fill="#1f2937" stroke="#f59e0b" stroke-width="2" rx="4"/>
+          <text x="650" y="210" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">INV</text>
+          <text x="650" y="230" text-anchor="middle" fill="#fcd34d" font-size="10">DC ⇄ AC</text>
+          <text x="650" y="250" text-anchor="middle" fill="#fcd34d" font-size="9">3-phase</text>
+          <text x="650" y="285" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="600">Inverter</text>
+        </g>
+
+        <line x1="700" y1="220" x2="780" y2="220" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- Transformer -->
+        <g class="hotspot" data-key="transformer">
+          <circle cx="800" cy="210" r="18" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <circle cx="800" cy="230" r="18" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <text x="800" y="285" text-anchor="middle" fill="#86efac" font-size="13" font-weight="600">Step-Up TX</text>
+        </g>
+
+        <line x1="820" y1="220" x2="900" y2="220" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- Grid -->
+        <g class="hotspot" data-key="grid">
+          <g stroke="#a78bfa" stroke-width="2.5" fill="none">
+            <path d="M 920 180 L 920 260"/>
+            <path d="M 940 180 L 940 260"/>
+            <path d="M 960 180 L 960 260"/>
+            <path d="M 905 200 L 975 200"/>
+            <path d="M 905 240 L 975 240"/>
+          </g>
+          <text x="940" y="285" text-anchor="middle" fill="#a78bfa" font-size="13" font-weight="600">Grid (PCC)</text>
+        </g>
+
+        <!-- Labels for power flow -->
+        <text x="400" y="210" text-anchor="middle" fill="#fbbf24" font-size="10">DC</text>
+        <text x="740" y="210" text-anchor="middle" fill="#22c55e" font-size="10">AC LV</text>
+        <text x="860" y="210" text-anchor="middle" fill="#22c55e" font-size="10">AC HV</text>
+
+        <!-- SCADA layer indicator -->
+        <g opacity="0.6">
+          <line x1="280" y1="320" x2="940" y2="320" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="610" y="345" text-anchor="middle" fill="#a78bfa" font-size="11" font-style="italic">
+            ── SCADA / RTU monitors every component above ──
+          </text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hotspot-info" id="hotspot-info">
+      👆 คลิกที่ component ใน diagram ด้านบนเพื่อดูข้อมูล
+    </div>
+  </section>
+
+  <!-- ====================================================
+       SECTION 4 - FAULT SIMULATOR
+  ===================================================== -->
+  <section class="section" id="fault">
+    <div class="section-header">
+      <h2><span class="num">4</span> Fault Scenario Simulator</h2>
+      <span class="lead">เลือก scenario แล้วดูว่า dashboard เปลี่ยนอย่างไร</span>
+    </div>
+
+    <div class="card">
+      <p style="color: var(--text-2)">
+        ในชีวิตจริง เมื่อ fault เกิด KPI บนหน้าจอจะเปลี่ยนเป็นรูปแบบหนึ่ง ๆ ที่ operator ต้องจำให้ได้
+        ลองกด scenario แต่ละแบบเพื่อดูว่า fingerprint ของแต่ละ fault หน้าตาเป็นอย่างไรครับ
+      </p>
+
+      <div class="btn-group" style="margin: 16px 0;">
+        <button class="btn" onclick="setScenario('normal')">✅ Normal Operation</button>
+        <button class="btn warn" onclick="setScenario('soiling')">🟫 Soiling (ฝุ่นเกาะ)</button>
+        <button class="btn warn" onclick="setScenario('shading')">⛅ Partial Shading</button>
+        <button class="btn danger" onclick="setScenario('inverter')">⚠️ Inverter Trip</button>
+        <button class="btn danger" onclick="setScenario('clipping')">📉 Inverter Clipping</button>
+        <button class="btn danger" onclick="setScenario('grid')">🚨 Grid Curtailment</button>
+      </div>
+
+      <div id="fault-readout" class="hotspot-info" style="border-left-color: var(--warn);">
+        เลือก scenario เพื่อดู symptom และ root cause
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Soiling Loss &amp; Cleaning Economics</summary>
+      <p style="color: var(--text-2)">
+        Soiling rate ในประเทศไทยอยู่ราว <strong>0.2–0.5%/วัน</strong> (สะสม) ในพื้นที่มีฝุ่น
+        ขึ้นกับสภาพอากาศและพืชโดยรอบ การล้างแผงเป็นรอบสามารถลดความสูญเสียได้ 5–15%
+        แต่ต้องชั่งน้ำหนักกับค่า cleaning ($/MW)
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Best practice:</strong> ติดตั้ง Soiling Sensor (เปรียบเทียบแผงที่ทำความสะอาดกับแผงปกติ)
+        และตั้ง threshold ที่ PR drop ≥ 3% ให้ส่ง alarm
+      </p>
+    </details>
+  </section>
+
+  <!-- ====================================================
+       SECTION 5 - COMMON FAULTS TABLE
+  ===================================================== -->
+  <section class="section" id="faults-ref">
+    <div class="section-header">
+      <h2><span class="num">5</span> Common Faults Cheatsheet</h2>
+      <span class="lead">ตารางอ้างอิงสำหรับ operator</span>
+    </div>
+
+    <div class="card" style="padding: 0; overflow-x: auto;">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Fault</th>
+            <th>Symptom บน Dashboard</th>
+            <th>Likely Cause</th>
+            <th>First Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Soiling</strong></td>
+            <td>PR ลดลงเรื่อย ๆ ทั้ง plant, ทุก inverter ตกพร้อมกัน</td>
+            <td>ฝุ่น/นกขี้/น้ำค้างแห้ง</td>
+            <td>เปรียบเทียบ soiling sensor + เช็คตารางล้าง</td>
+          </tr>
+          <tr>
+            <td><strong>Partial Shading</strong></td>
+            <td>เฉพาะบาง string drop ในช่วงเวลาเดียวกันของวัน</td>
+            <td>ต้นไม้/อาคาร/สะสมหิมะหรือใบไม้</td>
+            <td>ตรวจ string-level current เทียบเพื่อนบ้าน</td>
+          </tr>
+          <tr>
+            <td><strong>Inverter Trip</strong></td>
+            <td>Inverter หนึ่งตัวเป็น 0 ทันที, fault code ขึ้น</td>
+            <td>Over-temp, DC isolation, grid fault</td>
+            <td>อ่าน fault code → ตรวจตู้ inverter → reset</td>
+          </tr>
+          <tr>
+            <td><strong>Inverter Clipping</strong></td>
+            <td>Output ค้างที่ rated power แม้ irradiance ยังขึ้น</td>
+            <td>DC oversizing (intentional) หรือ inverter limit</td>
+            <td>ปกติ! ไม่ใช่ fault — แต่ถ้านานเกินไป → review design</td>
+          </tr>
+          <tr>
+            <td><strong>String Failure</strong></td>
+            <td>String กระแสเป็น 0 ขณะที่ string อื่นปกติ</td>
+            <td>Fuse ขาด, DC connector หลวม, blown diode</td>
+            <td>ส่งช่างเช็ค combiner box และ fuse</td>
+          </tr>
+          <tr>
+            <td><strong>PID (Potential Induced Degradation)</strong></td>
+            <td>กำลังผลิตลดลงช้า ๆ ระยะยาว, เฉพาะแผงที่อยู่ใกล้ negative pole</td>
+            <td>แรงดันรั่วระหว่าง cell กับ frame</td>
+            <td>Anti-PID box, night-time voltage reversal</td>
+          </tr>
+          <tr>
+            <td><strong>Grid Curtailment</strong></td>
+            <td>Inverter ถูก setpoint จาก SCADA ให้ลด output</td>
+            <td>Grid operator สั่งจำกัด (over-frequency, congestion)</td>
+            <td>ไม่ใช่ fault — confirm กับ grid dispatcher</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====================================================
+       NEW SECTION - PARAMETER SIMULATORS
+  ===================================================== -->
+  <section class="section" id="sims">
+    <div class="section-header">
+      <h2><span class="num">6</span> 🧪 Interactive Simulators</h2>
+      <span class="lead">3 simulators · ลองปรับค่าเล่นเอง</span>
+    </div>
+
+    <p style="color: var(--text-2)">
+      ต่อไปนี้คือ 3 simulators ที่จะช่วยให้คุณเข้าใจ <strong>"ทำไม"</strong> ค่าต่าง ๆ บน dashboard เปลี่ยน
+      แทนที่จะแค่อ่าน — ลอง slide ดูเลย! แต่ละตัวมีปุ่ม <strong>🎓 Learn Mode</strong> ที่จะ guide ทีละ step,
+      <strong>⚖️ Compare A/B</strong> เพื่อเทียบ 2 scenarios, และ <strong>⬇ CSV / 📷 PNG</strong> export ข้อมูล
+    </p>
+
+    <!-- SIM-SF-1 -->
+    <div id="sim-sf-1"></div>
+
+    <!-- SIM-SF-2 -->
+    <div id="sim-sf-2"></div>
+
+    <!-- SIM-SF-3 -->
+    <div id="sim-sf-3"></div>
+  </section>
+
+  <!-- ====================================================
+       SECTION 7 - QUIZ
+  ===================================================== -->
+  <section class="section" id="quiz">
+    <div class="section-header">
+      <h2><span class="num">7</span> Knowledge Check</h2>
+      <span class="lead">เช็คความเข้าใจก่อนไป Module ถัดไป</span>
+    </div>
+
+    <div class="quiz" id="quiz-1">
+      <h4>5 คำถาม Scenario-based</h4>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">1. แดดออกเต็มที่ ค่า Irradiance 950 W/m² แต่ Output ของ plant ตกลง 50%
+          คุณเป็น operator ในห้อง Control Room — ควรเช็คอะไรเป็น "ลำดับแรก" บน dashboard?</div>
+        <div class="options">
+          <button class="opt">เช็ค weather forecast พรุ่งนี้</button>
+          <button class="opt">เปลี่ยน inverter ทันที</button>
+          <button class="opt">ดูว่า inverter ตัวไหน trip หรือมี fault code แดง</button>
+          <button class="opt">โทรเรียกช่างมาล้างแผง</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: ดู inverter ที่ trip ก่อน</strong> เพราะ output ตกลง 50% ทันทีในสภาพแดดดี
+          น่าจะเป็น inverter ตัวใดตัวหนึ่ง trip ไม่ใช่ปัญหา soiling (ที่จะค่อย ๆ ตก)
+        </div>
+      </div>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">2. ค่า Performance Ratio (PR) ของ plant คุณวันนี้ = 88%
+          ค่านี้บอกอะไร?</div>
+        <div class="options">
+          <button class="opt">Plant ทำงานต่ำกว่า target ต้องเรียกช่าง</button>
+          <button class="opt">Plant ทำงานดีมาก (industry standard 80-85%)</button>
+          <button class="opt">PR สูงเกิน 80% เป็นไปไม่ได้ ต้อง re-calibrate sensor</button>
+          <button class="opt">PR ไม่เกี่ยวกับการประเมิน plant</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: ดีมาก!</strong> IEA PVPS benchmark สำหรับ modern PV plant อยู่ที่ 80–85%
+          PR สูงกว่านี้แสดงถึง plant ที่ design ดี อายุยังน้อย และไม่มี soiling/shading รุนแรง
+        </div>
+      </div>
+
+      <div class="q" data-answer="0">
+        <div class="q-text">3. กราฟ Inverter output เป็น "ที่ราบ" (plateau) ตอนเที่ยงทั้งที่ irradiance ยังขึ้น
+          เกิดอะไรขึ้น?</div>
+        <div class="options">
+          <button class="opt">Inverter Clipping — ปกติ ถ้า DC/AC ratio &gt; 1.2</button>
+          <button class="opt">Inverter เสียหายต้องเปลี่ยนทันที</button>
+          <button class="opt">มี soiling รุนแรง</button>
+          <button class="opt">Grid down</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Inverter Clipping</strong> เกิดเมื่อ DC capacity ใหญ่กว่า AC rating ของ inverter
+          (oversizing) เป็น design choice ปกติเพื่อ optimize ROI — ไม่ใช่ fault
+        </div>
+      </div>
+
+      <div class="q" data-answer="3">
+        <div class="q-text">4. String 1 ในกลุ่ม combiner box A มีกระแส 5.2 A
+          แต่ String 2–10 มีกระแสเฉลี่ย 8.5 A ใน sunlight เดียวกัน — น่าจะเกิดอะไร?</div>
+        <div class="options">
+          <button class="opt">ปกติ ทุก string ไม่จำเป็นต้องเท่ากัน</button>
+          <button class="opt">Inverter trip</button>
+          <button class="opt">Grid curtailment</button>
+          <button class="opt">String 1 มีปัญหา — สงสัย shading, soiling เฉพาะจุด หรือ module fault</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: String 1 มีปัญหา</strong> ในสภาพแดดเดียวกัน string ที่ต่อเหมือนกันควรกระแสใกล้กัน
+          ห่างกัน &gt; 5% = สงสัยปัญหา ส่งช่างไปตรวจหน้างาน
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">5. คุณเห็น Inverter ทุกตัวลด output พร้อมกัน 30% และมี "Active Power Setpoint"
+          จาก SCADA เปลี่ยนจาก 100% เป็น 70% — เกิดอะไร?</div>
+        <div class="options">
+          <button class="opt">Inverter ทุกตัว fault พร้อมกัน</button>
+          <button class="opt">เมฆมาบังพร้อมกันทุกพื้นที่</button>
+          <button class="opt">Grid Curtailment — operator สั่งลด ไม่ใช่ fault</button>
+          <button class="opt">Transformer overheat</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Curtailment</strong> เมื่อ grid operator ขอลด output (เช่น over-supply, congestion)
+          SCADA จะส่ง setpoint ลงไปยัง inverter — สถานะนี้ไม่ใช่ fault แต่ต้อง log เอาไว้
+          เพื่อคำนวณ energy loss reimbursement
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Module footer nav -->
+  <div class="module-footer">
+    <a href="index.html" class="btn secondary">← หน้าหลัก</a>
+    <a href="solar-roof.html" class="btn">Module 2: Solar Rooftop →</a>
+  </div>
+
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+  // ============== Hotspots ==============
+  const hotspotData = {
+    sun: {
+      title: "☀️ Sun / Irradiance",
+      body: "วัดด้วย Pyranometer (สำหรับ Global Horizontal) หรือ POA Sensor (Plane of Array). " +
+            "Unit: W/m². ค่า reference ที่ STC = 1000 W/m². " +
+            "ใน Thailand peak irradiance ราว 900–1050 W/m² ตอนเที่ยง."
+    },
+    pv: {
+      title: "🟦 PV Array (DC Side)",
+      body: "หลายแผง (modules) ต่ออนุกรม = string. หลาย string ต่อขนาน = array. " +
+            "Monitor: Vdc, Idc, module temp. Common faults: soiling, shading, hotspot, PID."
+    },
+    combiner: {
+      title: "📦 Combiner Box (DCDB)",
+      body: "รวมหลาย string เข้าด้วยกัน, มี fuse กันลัดวงจร, surge protection (SPD), " +
+            "และ string monitoring unit. Operator ดู: per-string current, fuse status."
+    },
+    inverter: {
+      title: "⚡ Inverter (DC ⇄ AC)",
+      body: "หัวใจของ plant! แปลง DC → AC 50/60Hz. " +
+            "Monitor: efficiency, AC output, DC input, IGBT temp, fault codes. " +
+            "Modern central inverter: 1.5–4 MW. String inverter: 50–150 kW."
+    },
+    transformer: {
+      title: "🔄 Step-Up Transformer",
+      body: "ยกแรงดันจาก inverter (0.4–0.69 kV) ขึ้นเป็น MV (22 kV ในไทย). " +
+            "Monitor: oil temp, winding temp, tap position, Buchholz relay alarm."
+    },
+    grid: {
+      title: "🔌 Grid / Point of Common Coupling (PCC)",
+      body: "จุดเชื่อม plant กับระบบของ EGAT/PEA/MEA. " +
+            "Monitor: P, Q, V, f, power factor, harmonics (THD). " +
+            "ต้อง comply กับ Grid Code ของหน่วยงานนั้น ๆ."
+    },
+  };
+
+  const diagram = document.querySelector(".diagram");
+  const info = document.getElementById("hotspot-info");
+  REM.bindHotspots(diagram, info, hotspotData);
+
+  // ============== Charts ==============
+  REM.whenChartReady(() => {
+    const hoursLabels = REM.hoursLabels(0, 24);
+    const irr = REM.solarIrradianceCurve(24, 950, 0.04);
+    const powerNormal = REM.solarPowerFromIrradiance(irr, 50000, 0.84); // 50 MW @ PR 84%
+    const dft = REM.chartDefaults();
+
+    // Chart 1: Power vs Irradiance
+    window.chartPower = new Chart(document.getElementById("chart-power"), {
+      type: "line",
+      data: {
+        labels: hoursLabels,
+        datasets: [
+          {
+            label: "Irradiance (W/m²)",
+            data: irr,
+            yAxisID: "y1",
+            borderColor: "#f59e0b",
+            backgroundColor: "rgba(245,158,11,0.18)",
+            fill: true,
+            tension: 0.35,
+            pointRadius: 0,
+          },
+          {
+            label: "Power (MW)",
+            data: powerNormal.map(p => +(p/1000).toFixed(2)),
+            yAxisID: "y2",
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34,197,94,0.1)",
+            fill: false,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        ...dft,
+        scales: {
+          x: dft.scales.x,
+          y1: { position: "left", ticks: { color: "#fbbf24" }, grid: dft.scales.y.grid, title: { display: true, text: "W/m²", color: "#fbbf24" } },
+          y2: { position: "right", ticks: { color: "#86efac" }, grid: { drawOnChartArea: false }, title: { display: true, text: "MW", color: "#86efac" } },
+        }
+      }
+    });
+
+    // Chart 2: String currents
+    const strings = ["S1","S2","S3","S4","S5","S6","S7","S8","S9","S10","S11","S12"];
+    const stringNormal = strings.map(() => +(8 + Math.random()*0.6 - 0.3).toFixed(2));
+    window.chartStrings = new Chart(document.getElementById("chart-strings"), {
+      type: "bar",
+      data: {
+        labels: strings,
+        datasets: [{
+          label: "DC Current (A)",
+          data: stringNormal,
+          backgroundColor: stringNormal.map(v => v < 7.5 ? "#ef4444" : "#22d3ee"),
+          borderColor: "#0e7490",
+          borderWidth: 1,
+        }]
+      },
+      options: dft
+    });
+
+    // ============== Live KPI updater ==============
+    let hour = 12;
+    const updateKPIs = () => {
+      const i = Math.round(hour) % 24;
+      const ir = irr[i] || 0;
+      const power = powerNormal[i] || 0;
+      const pr = ir > 200 ? (82 + Math.random()*3) : 0;
+      const tmod = ir > 100 ? (32 + ir*0.025 + Math.random()*2) : 28;
+
+      document.getElementById("kpi-power").innerHTML = REM.fmt(power/1000, 2) + '<span class="unit">MW</span>';
+      document.getElementById("kpi-irr").innerHTML = REM.fmt(ir, 0) + '<span class="unit">W/m²</span>';
+      document.getElementById("kpi-pr").innerHTML = (ir > 200 ? REM.fmt(pr, 1) : "—") + '<span class="unit">%</span>';
+      document.getElementById("kpi-temp").innerHTML = REM.fmt(tmod, 1) + '<span class="unit">°C</span>';
+
+      const dp = document.getElementById("kpi-power-delta");
+      dp.className = "delta " + (power > 25000 ? "up" : power > 100 ? "flat" : "down");
+      dp.textContent = power > 25000 ? "▲ Running well" : power > 100 ? "→ Ramping" : "— Off-sun";
+
+      hour += 0.5;
+    };
+    updateKPIs();
+    REM.liveTick(updateKPIs, 3000);
+  });
+
+  // ============== Fault Simulator ==============
+  const scenarios = {
+    normal: {
+      label: "✅ Normal Operation",
+      power_mult: 1.0,
+      pr: 84,
+      stringAdjust: () => Array.from({length:12}, () => 8 + Math.random()*0.6 - 0.3),
+      msg: "ทุก inverter online · PR ~84% · String currents สม่ำเสมอ · ไม่มี alarm · Grid: 100%"
+    },
+    soiling: {
+      label: "🟫 Soiling — ทั้ง plant ลดลงสม่ำเสมอ",
+      power_mult: 0.85,
+      pr: 71,
+      stringAdjust: () => Array.from({length:12}, () => 6.8 + Math.random()*0.5 - 0.25),
+      msg: "<strong>Symptom:</strong> PR ลดลง ~13 จุดเทียบ baseline, ทุก string ตกพร้อมกัน 15% · " +
+           "<strong>Root cause:</strong> ฝุ่นหรือสิ่งสกปรกเกาะแผง · " +
+           "<strong>Action:</strong> เปรียบเทียบ soiling sensor, schedule cleaning"
+    },
+    shading: {
+      label: "⛅ Partial Shading — เฉพาะบาง string",
+      power_mult: 0.92,
+      pr: 78,
+      stringAdjust: () => {
+        const a = Array.from({length:12}, () => 8 + Math.random()*0.6 - 0.3);
+        a[2] = 4.0 + Math.random()*0.4;
+        a[5] = 3.8 + Math.random()*0.4;
+        return a;
+      },
+      msg: "<strong>Symptom:</strong> String 3 และ 6 มีกระแสต่ำกว่าเพื่อนชัดเจน, plant PR ลดลงเล็กน้อย · " +
+           "<strong>Root cause:</strong> เงาจากต้นไม้/อาคาร/สิ่งบดบัง · " +
+           "<strong>Action:</strong> ตรวจ site, ตัดแต่งต้นไม้, ปรับ row layout"
+    },
+    inverter: {
+      label: "⚠️ Inverter Trip — INV-3 หยุดทำงาน",
+      power_mult: 0.75,
+      pr: 63,
+      stringAdjust: () => Array.from({length:12}, (_,i) => i >= 8 ? 0 : 8 + Math.random()*0.6 - 0.3),
+      msg: "<strong>Symptom:</strong> Inverter 3 → 0 kW, fault code F127 (DC over-voltage), string 9-12 = 0 · " +
+           "<strong>Root cause:</strong> DC over-voltage, possible IGBT failure · " +
+           "<strong>Action:</strong> Lockout/tagout, อ่าน fault log, isolate DC, เรียก vendor"
+    },
+    clipping: {
+      label: "📉 Inverter Clipping — Output ค้างที่ rated",
+      power_mult: 1.0,
+      pr: 78,
+      stringAdjust: () => Array.from({length:12}, () => 9.5 + Math.random()*0.4 - 0.2),
+      msg: "<strong>Symptom:</strong> AC output ค้างที่ 50 MW แม้ irradiance ยังขึ้น, DC current สูง · " +
+           "<strong>Root cause:</strong> DC/AC ratio &gt; 1.2 (intentional oversizing) · " +
+           "<strong>Action:</strong> ปกติ! ไม่ใช่ fault — แต่ log เพื่อคำนวณ clipping loss"
+    },
+    grid: {
+      label: "🚨 Grid Curtailment — Setpoint จาก dispatcher",
+      power_mult: 0.7,
+      pr: 58,
+      stringAdjust: () => Array.from({length:12}, () => 5.6 + Math.random()*0.3 - 0.15),
+      msg: "<strong>Symptom:</strong> ทุก inverter ลดเท่ากัน 30%, SCADA setpoint = 70% · " +
+           "<strong>Root cause:</strong> Grid dispatcher สั่งลด (over-supply, congestion, frequency) · " +
+           "<strong>Action:</strong> Confirm กับ control center, log start/end time, claim compensation"
+    },
+  };
+
+  function setScenario(key) {
+    const sc = scenarios[key];
+    if (!sc) return;
+    document.getElementById("fault-readout").innerHTML =
+      `<strong style="color: var(--solar);">${sc.label}</strong><br>${sc.msg}`;
+
+    if (window.chartStrings) {
+      const newData = sc.stringAdjust();
+      window.chartStrings.data.datasets[0].data = newData;
+      window.chartStrings.data.datasets[0].backgroundColor =
+        newData.map(v => v < 5 ? "#ef4444" : v < 7.5 ? "#f59e0b" : "#22d3ee");
+      window.chartStrings.update();
+    }
+  }
+
+  // Quiz
+  REM.initQuiz(document.getElementById("quiz-1"));
+
+  // ============== SIMULATORS ==============
+
+  // SIM-SF-1: Performance Ratio Calculator
+  REM.createSim(document.getElementById("sim-sf-1"), {
+    id: "SIM-SF-1",
+    title: "Performance Ratio Calculator",
+    params: [
+      { key: "irr", label: "Irradiance POA (W/m²)", min: 200, max: 1200, step: 10, default: 1000 },
+      { key: "tmod", label: "Module Temp (°C)", min: 15, max: 70, step: 1, default: 25, format: v => v + " °C" },
+      { key: "soil", label: "Soiling Loss (%)", min: 0, max: 20, step: 0.5, default: 2, format: v => v + " %" },
+      { key: "age", label: "Plant Age (ปี)", min: 0, max: 25, step: 1, default: 3, format: v => v + " ปี" },
+      { key: "cable", label: "Cable + Misc Loss (%)", min: 1, max: 5, step: 0.1, default: 2, format: v => v + " %" },
+    ],
+    presets: [
+      { name: "📍 Saraburi Summer Noon", values: { irr: 1050, tmod: 58, soil: 3, age: 2, cable: 2 } },
+      { name: "🌧️ Rainy Day", values: { irr: 280, tmod: 28, soil: 1, age: 2, cable: 2 } },
+      { name: "🟫 Heavy Soiling", values: { irr: 950, tmod: 50, soil: 12, age: 5, cable: 2.5 } },
+      { name: "👴 Old Plant (20yr)", values: { irr: 1000, tmod: 50, soil: 4, age: 20, cable: 3 } },
+    ],
+    learningSteps: [
+      { highlight: "irr", text: "PR คือ ratio — มันคงที่กับ irradiance เสมอ! ลองเลื่อน Irradiance ดู PR แทบไม่เปลี่ยน (ยังคงประมาณ 80-85%)" },
+      { highlight: "tmod", preset: "📍 Saraburi Summer Noon", text: "แต่ Module Temp ทำให้ PR ตก! เลื่อน temp ขึ้นจาก 25°C ไป 60°C แล้วดูว่า PR หล่นกี่ %" },
+      { highlight: "soil", text: "Soiling เป็น direct loss — ทุก 1% ของ soiling = PR ลด 1%. ฝุ่นในเมืองไทยอาจสะสม 5-12% ใน 1 เดือน" },
+      { highlight: "age", text: "Plant Aging: แผง degrade ~0.5%/ปี → 25 ปี = ลดประมาณ 12.5% เป็น linear approximation" },
+      { highlight: "cable", text: "Cable loss คงที่ ไม่ค่อยเปลี่ยน แต่ถ้า design ไม่ดี (อาคารใหญ่, สายยาว) อาจสูงถึง 4-5%" },
+    ],
+    compute: (p) => {
+      const tempLoss = Math.max(0, (p.tmod - 25) * 0.35); // ~0.35%/°C above STC
+      const ageLoss = p.age * 0.55;
+      const totalLoss = tempLoss + p.soil + ageLoss + p.cable;
+      const pr = Math.max(0, 100 - totalLoss);
+      const acPower = (p.irr / 1000) * 50000 * (pr / 100); // 50 MWp plant
+      const yieldAnnual = ((p.irr / 1000) * 5 * 365 * 50 * (pr / 100)); // MWh/yr rough estimate
+
+      return {
+        kpis: [
+          { label: "PR", value: pr.toFixed(1), unit: "%", sub: pr >= 80 ? "✓ Good" : pr >= 70 ? "Watch" : "⚠ Low" },
+          { label: "AC Power", value: (acPower/1000).toFixed(1), unit: "MW", sub: "of 50 MWp" },
+          { label: "Est. Annual Yield", value: yieldAnnual.toFixed(0), unit: "MWh", sub: "approx" },
+        ],
+        chartType: "bar",
+        chartData: {
+          labels: ["Temp Loss", "Soiling", "Aging", "Cable/Misc"],
+          datasets: [{
+            label: "Loss (% PR points)",
+            data: [tempLoss.toFixed(1), p.soil, ageLoss.toFixed(1), p.cable],
+            backgroundColor: ["#ef4444", "#f59e0b", "#a78bfa", "#06b6d4"],
+          }]
+        },
+        chartOptions: {
+          scales: { x: { ticks: { color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "% loss", color: "#a8b0c5" } } }
+        },
+        insight: `Total loss = <strong>${totalLoss.toFixed(1)}%</strong> → PR = ${pr.toFixed(1)}%. ` +
+          `${pr >= 80 ? "Plant operating well." : "Plant underperforming — focus on largest loss component first."}` +
+          ` Temperature โดยปกติเป็น loss ที่ใหญ่ที่สุดในไทย (ราว 12-15%)`
+      };
+    }
+  });
+
+  // SIM-SF-2: DC/AC Oversizing Optimizer
+  REM.createSim(document.getElementById("sim-sf-2"), {
+    id: "SIM-SF-2",
+    title: "DC/AC Oversizing Optimizer (Clipping Trade-off)",
+    params: [
+      { key: "dc", label: "DC Capacity (MWp)", min: 10, max: 80, step: 1, default: 50, format: v => v + " MWp" },
+      { key: "ac", label: "AC Inverter Rating (MW)", min: 10, max: 60, step: 1, default: 40, format: v => v + " MW" },
+      { key: "pr", label: "Plant PR (%)", min: 70, max: 90, step: 1, default: 82, format: v => v + " %" },
+      { key: "ppa", label: "PPA Tariff (฿/kWh)", min: 1.5, max: 5, step: 0.1, default: 2.8, format: v => "฿" + v + "/kWh" },
+    ],
+    presets: [
+      { name: "Conservative 1:1", values: { dc: 40, ac: 40, pr: 82, ppa: 2.8 } },
+      { name: "Optimal 1.25:1", values: { dc: 50, ac: 40, pr: 82, ppa: 2.8 } },
+      { name: "Aggressive 1.5:1", values: { dc: 60, ac: 40, pr: 82, ppa: 2.8 } },
+      { name: "Extreme 1.75:1", values: { dc: 70, ac: 40, pr: 82, ppa: 2.8 } },
+    ],
+    learningSteps: [
+      { highlight: "dc", text: "DC capacity = แผง solar ที่ติดตั้ง. AC capacity = inverter ที่ output ได้สูงสุด" },
+      { highlight: "ac", preset: "Conservative 1:1", text: "เริ่มที่ 1:1 ratio — output curve smooth ทั้งวัน ไม่มี clipping เลย" },
+      { preset: "Optimal 1.25:1", text: "เพิ่ม DC เป็น 50 MWp กับ AC 40 MW (DC/AC = 1.25) — มี clipping ตอนเที่ยง แต่ revenue รวมเพิ่มเพราะ morning/evening สูงขึ้น" },
+      { preset: "Extreme 1.75:1", text: "ดูเมื่อ DC/AC = 1.75 — clipping เยอะมาก ตึกที่ราบสูงทั้ง 4-5 ชม. ส่วนใหญ่ไม่คุ้ม inverter cost" },
+    ],
+    compute: (p) => {
+      // Simulate hourly generation - bell curve
+      const hours = REM.hoursLabels(0, 24);
+      const irr = REM.solarIrradianceCurve(24, 1000, 0.02);
+      const dcPower = irr.map(g => (g / 1000) * p.dc * (p.pr / 100));
+      const acPower = dcPower.map(dc => Math.min(dc, p.ac));
+      const clipped = dcPower.map((dc, i) => Math.max(0, dc - p.ac));
+
+      const totalAC = acPower.reduce((a, b) => a + b, 0); // MWh in 24h equivalent
+      const totalClipped = clipped.reduce((a, b) => a + b, 0);
+      const totalDC = dcPower.reduce((a, b) => a + b, 0);
+      const revenueDay = totalAC * 1000 * p.ppa; // kWh * baht
+      const ratio = (p.dc / p.ac).toFixed(2);
+      const clipPct = totalDC > 0 ? (totalClipped / totalDC * 100).toFixed(1) : 0;
+
+      return {
+        kpis: [
+          { label: "DC/AC Ratio", value: ratio, unit: "", sub: ratio < 1.1 ? "Conservative" : ratio < 1.4 ? "Optimal" : "Aggressive" },
+          { label: "Daily AC Energy", value: totalAC.toFixed(1), unit: "MWh", sub: "delivered" },
+          { label: "Clipped Energy", value: totalClipped.toFixed(1), unit: "MWh", sub: clipPct + "% loss" },
+          { label: "Daily Revenue", value: "฿" + REM.fmt(revenueDay / 1000, 0) + "k", unit: "", sub: "@PPA" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: hours,
+          datasets: [
+            { label: "DC Potential", data: dcPower.map(v => +v.toFixed(2)), borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.08)", fill: true, tension: 0.3, pointRadius: 0, borderDash: [4,3] },
+            { label: "AC Output (delivered)", data: acPower.map(v => +v.toFixed(2)), borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "Clipped (loss)", data: clipped.map(v => +v.toFixed(2)), borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.18)", fill: true, tension: 0.3, pointRadius: 0 },
+          ]
+        },
+        insight: `DC/AC = ${ratio}. Clipping ${clipPct}% of potential, แต่ inverter ราคาถูกลง 20-30% — ` +
+          `${ratio > 1.5 ? "อาจจะ over-oversized — ROI ลดลง" : ratio > 1.2 ? "Sweet spot สำหรับ utility-scale ในเขตร้อน" : "Safe แต่ inverter ราคาเปอร์เซ็นต์สูงขึ้น"}`
+      };
+    }
+  });
+
+  // SIM-SF-3: Soiling & Cleaning ROI
+  REM.createSim(document.getElementById("sim-sf-3"), {
+    id: "SIM-SF-3",
+    title: "Soiling Loss & Cleaning ROI Calculator",
+    params: [
+      { key: "rate", label: "Soiling Rate (%/วัน)", min: 0.1, max: 1.0, step: 0.05, default: 0.3, format: v => v.toFixed(2) + "%/d" },
+      { key: "cost", label: "Cleaning Cost (฿/MW)", min: 1000, max: 50000, step: 500, default: 8000, format: v => "฿" + REM.fmt(v, 0) },
+      { key: "tariff", label: "Electricity Tariff (฿/kWh)", min: 1.5, max: 5, step: 0.1, default: 2.8, format: v => "฿" + v },
+      { key: "size", label: "Plant Size (MW)", min: 1, max: 100, step: 1, default: 50, format: v => v + " MW" },
+      { key: "daily", label: "Daily Yield (kWh/kWp)", min: 3, max: 5.5, step: 0.1, default: 4.2, format: v => v + " kWh/kWp" },
+    ],
+    presets: [
+      { name: "🌵 Desert (dust heavy)", values: { rate: 0.7, cost: 6000, tariff: 2.8, size: 50, daily: 5.2 } },
+      { name: "🏙️ Urban TH", values: { rate: 0.35, cost: 12000, tariff: 2.8, size: 30, daily: 4.0 } },
+      { name: "🌳 Rural Clean", values: { rate: 0.15, cost: 10000, tariff: 2.8, size: 50, daily: 4.5 } },
+      { name: "🏭 Industrial Zone", values: { rate: 0.5, cost: 15000, tariff: 3.2, size: 20, daily: 3.8 } },
+    ],
+    learningSteps: [
+      { preset: "🌵 Desert (dust heavy)", text: "ใน desert/อุตสาหกรรม soiling rate ~0.5-0.8%/วัน — สะสมเร็วมาก" },
+      { highlight: "rate", text: "ลอง slide rate ดู — ยิ่งสูง ยิ่งต้องล้างบ่อย" },
+      { preset: "🌳 Rural Clean", text: "ใน rural clean rate ~0.15%/วัน — ล้างเดือนละครั้งก็พอ" },
+      { highlight: "cost", text: "Cleaning cost ในไทย ~8,000-15,000 ฿/MW (manual) หรือ 5,000-8,000 ฿/MW (robot)" },
+    ],
+    compute: (p) => {
+      // Find optimal cleaning interval
+      const days = Array.from({length: 90}, (_, i) => i + 1);
+      const dailyEnergyMWh = p.size * p.daily; // MWh/day at clean state
+      const cleaningCostTotal = p.size * p.cost; // baht per cleaning
+
+      // For each interval, calculate annual revenue net of cleaning cost
+      const results = days.map(d => {
+        // Average soiling loss over interval = rate * d / 2 (linear sum)
+        const avgLoss = (p.rate * d) / 2 / 100;
+        const cleaningsPerYear = 365 / d;
+        const annualRev = dailyEnergyMWh * 1000 * p.tariff * 365 * (1 - avgLoss);
+        const annualCost = cleaningCostTotal * cleaningsPerYear;
+        const net = annualRev - annualCost;
+        return { d, net, avgLoss: avgLoss * 100 };
+      });
+
+      // Find best
+      const best = results.reduce((a, b) => b.net > a.net ? b : a);
+      const noClean = dailyEnergyMWh * 1000 * p.tariff * 365 * (1 - (p.rate * 365) / 2 / 100); // never clean (capped at 100%)
+      const noCleanCapped = dailyEnergyMWh * 1000 * p.tariff * 365 * Math.max(0.0, 1 - Math.min(1, p.rate * 365 / 100 / 2));
+
+      return {
+        kpis: [
+          { label: "Optimal Interval", value: best.d, unit: "วัน", sub: `${(365/best.d).toFixed(0)} cleanings/yr` },
+          { label: "Avg Soiling Loss", value: best.avgLoss.toFixed(1), unit: "%", sub: "between cleanings" },
+          { label: "Annual Net Revenue", value: "฿" + REM.fmt(best.net / 1e6, 2) + "M", unit: "", sub: "after cleaning cost" },
+          { label: "vs Never Clean", value: "+฿" + REM.fmt((best.net - noCleanCapped) / 1e6, 2) + "M", unit: "", sub: "annual saving" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: days.map(d => d + "d"),
+          datasets: [{
+            label: "Annual Net Revenue (฿M)",
+            data: results.map(r => +(r.net / 1e6).toFixed(2)),
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34,197,94,0.18)",
+            fill: true,
+            tension: 0.3,
+            pointRadius: 0,
+            borderWidth: 2
+          }]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5", maxTicksLimit: 12 }, title: { display: true, text: "Cleaning Interval (days)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Annual Net Revenue (฿ Million)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `Best ROI ที่ <strong>${best.d} วัน/รอบ</strong> = ${(365/best.d).toFixed(0)} cleanings/ปี. ` +
+          `Soiling ${p.rate}%/วัน × ${best.d} วัน = ${best.avgLoss.toFixed(1)}% avg loss. ` +
+          `${best.d < 15 ? "ล้างถี่มาก — พิจารณา anti-soiling coating หรือ robotic cleaner" : best.d > 60 ? "ล้างน้อยมาก — site นี้ค่อนข้างสะอาดอยู่แล้ว" : "Interval ปกติสำหรับ utility solar ในไทย"}`
+      };
+    }
+  });
+</script>
+
+</body>
+</html>

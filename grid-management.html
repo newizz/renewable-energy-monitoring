@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grid Management &amp; SCADA · RE-Monitor Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body class="theme-grid">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html">หน้าหลัก</a>
+    <a href="solar-farm.html">Solar Farm</a>
+    <a href="solar-roof.html">Solar Roof</a>
+    <a href="wind-farm.html">Wind Farm</a>
+    <a href="bess.html">BESS</a>
+    <a href="grid-management.html" class="active">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Module 5 · Final Module</span>
+    <h1>⚡ Grid Management &amp; SCADA</h1>
+    <p>เชื่อมทุกอย่างเข้าด้วยกัน! เรียนรู้ว่า Solar/Wind/BESS เชื่อม Grid อย่างไร,
+      Active vs Reactive Power คืออะไร, ทำไม Frequency ต้องอยู่ที่ 50 Hz, และ SCADA architecture ทำงานอย่างไร</p>
+  </section>
+
+  <!-- SECTION 1 - CONCEPT -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">1</span> Active vs Reactive Power — ที่ operator ทุกคนต้องเข้าใจ</h2>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>⚡ Active Power (P) — kW / MW</h3>
+        <p style="color: var(--text-2)">
+          พลังงานจริง ๆ ที่ทำงานได้ (ขับมอเตอร์, ให้แสง, ทำความร้อน)
+          คือสิ่งที่ผู้ใช้ "จ่ายเงิน" ต่อ kWh
+        </p>
+        <h3 style="margin-top: 20px;">🔄 Reactive Power (Q) — kVAR / MVAR</h3>
+        <p style="color: var(--text-2)">
+          พลังงานที่ "เดินไปมา" ระหว่าง source กับโหลด — ไม่ได้ใช้งานจริง
+          แต่ <strong>จำเป็น</strong> สำหรับสร้างสนามแม่เหล็กในมอเตอร์, transformer, รักษา voltage
+        </p>
+        <h3 style="margin-top: 20px;">📐 Power Factor (PF)</h3>
+        <p style="color: var(--text-2)">
+          PF = P / S (โดย S = Apparent Power = √(P² + Q²))<br>
+          PF = 1.0 = perfect · ในไทย grid code requires PF ≥ 0.85
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="analogy">
+          <div class="ico">🍺</div>
+          <h4>Analogy: เบียร์ในแก้ว</h4>
+          <p style="margin: 8px 0 0; color: var(--text-2)">
+            ลองนึกภาพแก้วเบียร์:<br><br>
+            <strong>P (Active)</strong> = เบียร์จริง ๆ ที่ดื่มได้ (สิ่งที่จ่ายเงิน)<br>
+            <strong>Q (Reactive)</strong> = ฟองเบียร์ — ไม่ได้กินจริง แต่ต้องมี (มิฉะนั้นเบียร์ไม่อร่อย)<br>
+            <strong>S (Apparent)</strong> = ปริมาตรทั้งหมดในแก้ว (เบียร์ + ฟอง)<br>
+            <strong>PF</strong> = สัดส่วนเบียร์จริงต่อปริมาตรทั้งหมด
+            <br><br>
+            กลไก: <strong>ยิ่ง PF ต่ำ → ต้องใช้สายไฟใหญ่ขึ้น</strong> (เพราะต้องขนทั้ง P และ Q)
+            ทำให้การไฟฟ้าคิดค่า penalty ถ้า PF ต่ำเกิน
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <strong>💡 Modern Inverter:</strong> Solar/Wind/BESS inverter สมัยใหม่สามารถ generate
+      <strong>Reactive Power Q ทั้ง positive และ negative</strong>ได้
+      เป็นเหตุผลที่ทำให้ Renewable Plants ไม่ใช่แค่ "ผู้ผลิต P" แต่ทำหน้าที่ช่วย stabilize voltage
+      ให้ grid ด้วย — เรียกว่า <strong>"Grid Services"</strong>
+    </div>
+  </section>
+
+  <!-- SECTION 2 - LIVE GRID DASHBOARD -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">2</span> Live Grid Dashboard (Plant POI / PCC)</h2>
+      <span class="lead"><span class="live-dot"></span>SIMULATED · 100 MW Hybrid Plant @ 115 kV</span>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi">
+        <div class="label">⚡ Active Power (P)</div>
+        <div class="value" id="kpi-p">0<span class="unit">MW</span></div>
+        <div class="delta up">→ Exporting</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🔄 Reactive Power (Q)</div>
+        <div class="value" id="kpi-q">0<span class="unit">MVAR</span></div>
+        <div class="delta" id="kpi-q-mode">Capacitive</div>
+      </div>
+      <div class="kpi">
+        <div class="label">📐 Power Factor</div>
+        <div class="value" id="kpi-pf">0.00<span class="unit"></span></div>
+        <div class="delta" id="kpi-pf-status">Target ≥ 0.95</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🌊 Frequency</div>
+        <div class="value" id="kpi-f">50.00<span class="unit">Hz</span></div>
+        <div class="delta" id="kpi-f-status">Within ±0.05Hz</div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top: 18px;">
+      <div class="card">
+        <h3>📈 Frequency Tracking (Last 60 sec)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          Grid frequency ต้องอยู่ที่ <strong>50 Hz ± deadband</strong> ในไทย deadband ±0.05 Hz<br>
+          ออกจาก deadband → ทุก generator ต้องตอบสนอง (frequency response)
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-freq"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>📊 P-Q Operating Point (Capability Curve)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          จุดแสดง operating point ของ plant ใน P-Q plane —
+          ต้องอยู่ใน "envelope" ที่ inverter รองรับ
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-pq"></canvas></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: ทำไม Grid Frequency ต้องเป๊ะที่ 50 Hz</summary>
+      <p style="color: var(--text-2)">
+        Frequency คือสมดุลระหว่าง <strong>Generation</strong> และ <strong>Load</strong>:
+      </p>
+      <ul style="color: var(--text-2)">
+        <li>Gen &gt; Load → frequency พุ่งขึ้น (turbine spin เร็วกว่า)</li>
+        <li>Gen &lt; Load → frequency ตก (turbine spin ช้าลง)</li>
+      </ul>
+      <p style="color: var(--text-2)">
+        ในไทย operating range: 49.5–50.5 Hz (normal) · 47.5–51.5 Hz (extreme).
+        ถ้าออกนอก range นาน ๆ → load shedding หรือ blackout
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Synthetic Inertia:</strong> เพราะ renewable ไม่มีมวลหมุน (inertia) เหมือน coal/gas
+        การมี renewable มากขึ้นใน grid → frequency ลดลงเร็วขึ้นเมื่อ load swing →
+        ต้องใช้ BESS ช่วย "fake" inertia (Grid-Forming inverter)
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 3 - SCADA ARCHITECTURE -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">3</span> SCADA Architecture — 5 Levels</h2>
+      <span class="lead">คลิกที่ layer เพื่อดูรายละเอียด</span>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1000 460" xmlns="http://www.w3.org/2000/svg">
+        <!-- Level 5: TSO -->
+        <g class="hotspot" data-key="L5">
+          <rect x="350" y="20" width="300" height="55" fill="#581c87" stroke="#a78bfa" stroke-width="2" rx="6"/>
+          <text x="500" y="42" text-anchor="middle" fill="#ddd6fe" font-size="14" font-weight="700">Level 5 — TSO Control Center</text>
+          <text x="500" y="60" text-anchor="middle" fill="#c4b5fd" font-size="11">EGAT National Control · Market Operator · Dispatch</text>
+        </g>
+
+        <!-- Comms arrow -->
+        <line x1="500" y1="75" x2="500" y2="100" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        <defs>
+          <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#a78bfa"/>
+          </marker>
+        </defs>
+
+        <!-- Level 4: Plant SCADA -->
+        <g class="hotspot" data-key="L4">
+          <rect x="300" y="105" width="400" height="55" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2" rx="6"/>
+          <text x="500" y="127" text-anchor="middle" fill="#dbeafe" font-size="14" font-weight="700">Level 4 — Plant SCADA / Operator HMI</text>
+          <text x="500" y="145" text-anchor="middle" fill="#bfdbfe" font-size="11">Control Room · Historian · Alarm management · Real-time dashboard</text>
+        </g>
+
+        <line x1="500" y1="160" x2="500" y2="185" stroke="#60a5fa" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr2)"/>
+        <defs>
+          <marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#60a5fa"/>
+          </marker>
+        </defs>
+
+        <!-- Level 3: Plant Controller -->
+        <g class="hotspot" data-key="L3">
+          <rect x="250" y="190" width="500" height="55" fill="#155e75" stroke="#22d3ee" stroke-width="2" rx="6"/>
+          <text x="500" y="212" text-anchor="middle" fill="#cffafe" font-size="14" font-weight="700">Level 3 — Power Plant Controller (PPC)</text>
+          <text x="500" y="230" text-anchor="middle" fill="#a5f3fc" font-size="11">Active P · Reactive Q · Ramp Rate · Frequency Response · Curtailment Logic</text>
+        </g>
+
+        <line x1="350" y1="245" x2="200" y2="295" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr3)"/>
+        <line x1="500" y1="245" x2="500" y2="295" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr3)"/>
+        <line x1="650" y1="245" x2="800" y2="295" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr3)"/>
+        <defs>
+          <marker id="arr3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+            <polygon points="0 0, 9 3, 0 6" fill="#22d3ee"/>
+          </marker>
+        </defs>
+
+        <!-- Level 2: Device controllers (3 cols) -->
+        <g class="hotspot" data-key="L2">
+          <rect x="80" y="300" width="220" height="55" fill="#854d0e" stroke="#fbbf24" stroke-width="2" rx="6"/>
+          <text x="190" y="322" text-anchor="middle" fill="#fef3c7" font-size="13" font-weight="700">PV Inverter (RTU/PLC)</text>
+          <text x="190" y="340" text-anchor="middle" fill="#fde68a" font-size="11">Modbus / IEC 61850 / IEC 60870-5</text>
+        </g>
+
+        <g class="hotspot" data-key="L2">
+          <rect x="380" y="300" width="240" height="55" fill="#0e7490" stroke="#22d3ee" stroke-width="2" rx="6"/>
+          <text x="500" y="322" text-anchor="middle" fill="#cffafe" font-size="13" font-weight="700">Wind Turbine Controller</text>
+          <text x="500" y="340" text-anchor="middle" fill="#a5f3fc" font-size="11">Modbus TCP / OPC UA</text>
+        </g>
+
+        <g class="hotspot" data-key="L2">
+          <rect x="700" y="300" width="220" height="55" fill="#166534" stroke="#22c55e" stroke-width="2" rx="6"/>
+          <text x="810" y="322" text-anchor="middle" fill="#dcfce7" font-size="13" font-weight="700">BESS EMS / PCS</text>
+          <text x="810" y="340" text-anchor="middle" fill="#bbf7d0" font-size="11">Modbus / Sunspec / IEC 61850</text>
+        </g>
+
+        <!-- Level 1: Field devices -->
+        <line x1="190" y1="355" x2="190" y2="385" stroke="#fbbf24" stroke-width="1.5"/>
+        <line x1="500" y1="355" x2="500" y2="385" stroke="#22d3ee" stroke-width="1.5"/>
+        <line x1="810" y1="355" x2="810" y2="385" stroke="#22c55e" stroke-width="1.5"/>
+
+        <g class="hotspot" data-key="L1">
+          <rect x="40" y="390" width="300" height="50" fill="#1f2937" stroke="#9ca3af" stroke-width="2" rx="6"/>
+          <text x="190" y="411" text-anchor="middle" fill="#e5e7eb" font-size="12" font-weight="700">Level 1 — Field Sensors</text>
+          <text x="190" y="427" text-anchor="middle" fill="#9ca3af" font-size="10">Pyranometer · String Monitor · Temp · CT/VT</text>
+        </g>
+
+        <g class="hotspot" data-key="L1">
+          <rect x="360" y="390" width="280" height="50" fill="#1f2937" stroke="#9ca3af" stroke-width="2" rx="6"/>
+          <text x="500" y="411" text-anchor="middle" fill="#e5e7eb" font-size="12" font-weight="700">Level 1 — Met Mast &amp; Vibration</text>
+          <text x="500" y="427" text-anchor="middle" fill="#9ca3af" font-size="10">Anemometer · Wind Vane · Accelerometer</text>
+        </g>
+
+        <g class="hotspot" data-key="L1">
+          <rect x="660" y="390" width="300" height="50" fill="#1f2937" stroke="#9ca3af" stroke-width="2" rx="6"/>
+          <text x="810" y="411" text-anchor="middle" fill="#e5e7eb" font-size="12" font-weight="700">Level 1 — Battery Sensors</text>
+          <text x="810" y="427" text-anchor="middle" fill="#9ca3af" font-size="10">Cell V · Cell T · Insulation · Off-gas · DC sensors</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hotspot-info" id="hotspot-info">
+      👆 คลิกที่ layer เพื่อดูรายละเอียด
+    </div>
+  </section>
+
+  <!-- SECTION 4 - GRID EVENT SIMULATOR -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">4</span> Grid Event Simulator</h2>
+    </div>
+
+    <div class="card">
+      <p style="color: var(--text-2)">
+        การ <strong>"response"</strong> ของ plant ต่อ grid event คือสิ่งที่ทำให้ Renewable Plants
+        แบบสมัยใหม่มี "value" กว่า plant แบบเก่า — มาลองเล่นกัน
+      </p>
+
+      <div class="btn-group" style="margin: 16px 0;">
+        <button class="btn" onclick="gridScenario('normal')">✅ Normal Operation</button>
+        <button class="btn warn" onclick="gridScenario('curtail')">📉 Active Power Curtailment</button>
+        <button class="btn warn" onclick="gridScenario('vlow')">⬇️ Voltage Low — Inject Q</button>
+        <button class="btn warn" onclick="gridScenario('vhigh')">⬆️ Voltage High — Absorb Q</button>
+        <button class="btn danger" onclick="gridScenario('overfreq')">🚨 Over-Frequency Event</button>
+        <button class="btn danger" onclick="gridScenario('underfreq')">⚠️ Under-Frequency Event</button>
+        <button class="btn danger" onclick="gridScenario('lvrt')">🚨 LVRT (Voltage Dip)</button>
+      </div>
+
+      <div id="grid-readout" class="hotspot-info" style="border-left-color: var(--warn);">
+        เลือก scenario เพื่อดูว่า plant ตอบสนองอย่างไร
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Grid Code Requirements ที่สำคัญสำหรับ Renewable Plant ในไทย</summary>
+      <p style="color: var(--text-2)">
+        จาก PEA/EGAT Grid Code (อ้างอิงสำหรับ utility-scale plant ≥ 1 MW):
+      </p>
+      <table class="data">
+        <thead><tr><th>Requirement</th><th>Threshold</th></tr></thead>
+        <tbody>
+          <tr><td>Voltage operating range</td><td>0.9–1.1 pu (continuous)</td></tr>
+          <tr><td>Frequency operating range</td><td>47.5–51.5 Hz (with time limits)</td></tr>
+          <tr><td>Power Factor at PCC</td><td>≥ 0.85 (leading or lagging)</td></tr>
+          <tr><td>Active power ramp rate</td><td>≤ 10% per minute</td></tr>
+          <tr><td>LVRT (Fault Ride Through)</td><td>0.15 pu V for 150 ms</td></tr>
+          <tr><td>Over-frequency response</td><td>Curtail at f &gt; 50.2 Hz, 40%/Hz</td></tr>
+          <tr><td>THD (harmonics) at PCC</td><td>&lt; 5% (IEEE 519)</td></tr>
+        </tbody>
+      </table>
+      <p style="color: var(--text-2); margin-top: 12px;">
+        <strong>IEC 61850</strong> เป็นมาตรฐาน communication ใหม่ที่ EGAT เริ่มใช้สำหรับ digital substation
+        (Chatuchak pilot) ทดแทน legacy DNP3/IEC 60870-5
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 5 - COMM PROTOCOLS -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">5</span> Communication Protocols Cheatsheet</h2>
+    </div>
+
+    <div class="card" style="padding: 0; overflow-x: auto;">
+      <table class="data">
+        <thead>
+          <tr><th>Protocol</th><th>Use Case</th><th>Speed</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Modbus RTU/TCP</strong></td><td>Inverter, BMS, sensors</td><td>1-2 sec polling</td><td>Industry standard, simple, ทุกตัวรองรับ</td></tr>
+          <tr><td><strong>IEC 61850</strong></td><td>Modern substation, smart grid</td><td>4 ms (GOOSE)</td><td>Object-oriented, ใช้ใน digital substation</td></tr>
+          <tr><td><strong>IEC 60870-5-104</strong></td><td>TSO ↔ plant SCADA</td><td>Event-driven</td><td>Legacy แต่ยังใช้แพร่หลายในไทย</td></tr>
+          <tr><td><strong>DNP3</strong></td><td>RTU ↔ control center</td><td>Event-driven</td><td>Popular ใน US, มีใน Asia บ้าง</td></tr>
+          <tr><td><strong>SunSpec</strong></td><td>PV inverter (US)</td><td>1-2 sec</td><td>Subset ของ Modbus, มาตรฐาน inverter</td></tr>
+          <tr><td><strong>OPC UA</strong></td><td>SCADA ↔ enterprise IT</td><td>Real-time</td><td>Secure, platform-independent</td></tr>
+          <tr><td><strong>CAN bus</strong></td><td>BMS internal, EV-style</td><td>1 ms</td><td>ภายใน battery container</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6 - SIMULATORS -->
+  <section class="section" id="sims">
+    <div class="section-header">
+      <h2><span class="num">6</span> 🧪 Interactive Simulators</h2>
+      <span class="lead">3 simulators · Grid response logic</span>
+    </div>
+
+    <p style="color: var(--text-2)">
+      ปรับ parameter เพื่อเข้าใจ Grid Code requirements: Frequency Droop, P-Q Capability, LVRT
+    </p>
+
+    <div id="sim-g-1"></div>
+    <div id="sim-g-2"></div>
+    <div id="sim-g-3"></div>
+  </section>
+
+  <!-- SECTION 7 - QUIZ -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">7</span> Final Knowledge Check</h2>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <h4>5 คำถามรวมจาก 5 modules</h4>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">1. Solar plant กำลังจ่าย P = 80 MW, Q = 0 MVAR
+          ต่อมา grid operator ขอ "Q = +20 MVAR" — เกิดอะไรขึ้น?</div>
+        <div class="options">
+          <button class="opt">Solar ต้องเพิ่ม irradiance</button>
+          <button class="opt">Inverter จะ inject reactive power เพื่อ support voltage (P อาจลดลงเล็กน้อย)</button>
+          <button class="opt">Plant ต้องหยุดทันที</button>
+          <button class="opt">Battery ต้องชาร์จ</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ:</strong> Modern inverter สามารถ generate Q ได้
+          เป็น "grid service" สำหรับ voltage support — ถ้า apparent power (S) เกินขนาด inverter
+          P อาจถูก curtail บ้าง
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">2. Frequency ขึ้นมา 50.3 Hz (สูงกว่า nominal) — plant ของคุณจะตอบสนองอย่างไร?</div>
+        <div class="options">
+          <button class="opt">เพิ่ม P เพราะ grid ขาด</button>
+          <button class="opt">ไม่ทำอะไร frequency จะลดเอง</button>
+          <button class="opt">ลด P (curtail) เพราะ grid เกิน supply</button>
+          <button class="opt">ปิด plant ทันที</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Curtail!</strong> — Frequency สูง = supply เกิน demand →
+          plant ต้องลด P ตาม "frequency droop curve" ในไทยเริ่มที่ 50.2 Hz, ลด 40%/Hz
+        </div>
+      </div>
+
+      <div class="q" data-answer="0">
+        <div class="q-text">3. Plant SCADA ใช้ protocol อะไรเชื่อมกับ inverter ของ vendor ทั่วไป?</div>
+        <div class="options">
+          <button class="opt">Modbus TCP — เป็นมาตรฐานที่ inverter เกือบทุกยี่ห้อรองรับ</button>
+          <button class="opt">HTTP REST</button>
+          <button class="opt">Bluetooth</button>
+          <button class="opt">USB</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Modbus</strong> — เป็น de-facto standard ของ inverter industry
+          ส่วน IEC 61850 จะใช้สำหรับ substation-level communication
+        </div>
+      </div>
+
+      <div class="q" data-answer="3">
+        <div class="q-text">4. "LVRT" หรือ Low-Voltage Ride-Through คืออะไร?</div>
+        <div class="options">
+          <button class="opt">Battery ต่ำลง</button>
+          <button class="opt">Voltage ลดลงตอนเที่ยง</button>
+          <button class="opt">การวิ่งผ่านตึก</button>
+          <button class="opt">ความสามารถของ plant ที่ "ทนอยู่ได้" ขณะเกิด grid fault ที่ทำให้ voltage ตกชั่วคราว โดยไม่ trip ออก</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ:</strong> LVRT (หรือ FRT) — grid code requires plant ต้องอยู่ทน
+          voltage dip ลง 15% ของ nominal ได้ 150 ms โดยไม่ disconnect
+          — ป้องกัน cascading blackout
+        </div>
+      </div>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">5. คุณเป็น operator ใน control room ที่ดูแล hybrid plant (Solar + Wind + BESS)
+          เห็น dashboard แสดง: <br>
+          • Solar: 30 MW (สูง) · Wind: 5 MW (ต่ำ — ไม่มีลม) · BESS: SOC 85%, discharging 10 MW<br>
+          • P_total = 45 MW · Setpoint จาก SCADA = 45 MW · f = 50.0 Hz<br>
+          สถานะนี้คือ?</div>
+        <div class="options">
+          <button class="opt">มี fault — solar ควรผลิตได้มากกว่า</button>
+          <button class="opt">Normal — plant ปฏิบัติตาม dispatch setpoint, BESS shift energy ให้ตรง 45 MW</button>
+          <button class="opt">BESS ใกล้เสีย ต้องเปลี่ยน</button>
+          <button class="opt">Grid frequency ผิด</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Normal — Hybrid working as designed!</strong>
+          BESS ทำหน้าที่ "firming" ทำให้ output รวมตรง setpoint แม้ wind จะตก
+          นี่คือสิ่งที่ทำให้ renewable plant เป็น "dispatchable" ได้
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(56,189,248,0.08)); border-color: var(--grid); margin-top: 24px;">
+      <h3 style="margin-top: 0;">🎓 จบหลักสูตร!</h3>
+      <p style="color: var(--text-2)">
+        ยินดีด้วยครับ! คุณได้เรียนรู้พื้นฐานการ monitoring ของระบบพลังงานหมุนเวียนทั้ง 5 module แล้ว
+        ตอนนี้คุณควรจะ:
+      </p>
+      <ul style="color: var(--text-2)">
+        <li>✓ อ่าน Dashboard และ KPI ของ Solar/Wind/BESS ได้</li>
+        <li>✓ เข้าใจ Power Flow จาก source → Grid</li>
+        <li>✓ วิเคราะห์ fault เบื้องต้นจาก SCADA data ได้</li>
+        <li>✓ รู้จักศัพท์เทคนิคที่ใช้ใน control room</li>
+        <li>✓ เข้าใจ Grid Code และ Plant Response</li>
+      </ul>
+      <p style="color: var(--text-2); margin-bottom: 0;">
+        <strong>Next steps:</strong> ฝึกในห้อง control room จริง · ติดตาม IEC 61724 / IEC 61400 standards ·
+        เรียนรู้ predictive analytics (AVEVA PRiSM ฯลฯ) · เข้าร่วม shadow shift กับ senior operator
+      </p>
+    </div>
+  </section>
+
+  <div class="module-footer">
+    <a href="bess.html" class="btn secondary">← BESS</a>
+    <a href="index.html" class="btn">🏠 กลับหน้าหลัก</a>
+  </div>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+  const hotspotData = {
+    L5: { title: "Level 5 — TSO Control Center", body: "EGAT National Control Center — บริหารทั้งประเทศ. ส่งคำสั่ง dispatch (setpoint) ลงมาที่ plant. ใช้ IEC 60870-5-104 หรือ ICCP สำหรับ TSO-to-plant communication" },
+    L4: { title: "Level 4 — Plant SCADA / HMI", body: "ห้อง control room ของ plant — operator นั่งดูที่นี่ 24/7. รวม historian (เก็บข้อมูลย้อนหลัง), alarm manager, real-time HMI. โปรแกรมยอดนิยม: Wonderware, AVEVA PI, Ignition, GE iFIX" },
+    L3: { title: "Level 3 — Power Plant Controller (PPC)", body: "หัวใจของ plant — ทำ closed-loop control ของ P, Q, ramp rate, voltage. รับคำสั่งจาก SCADA/TSO แล้วแจกจ่ายไปยัง inverter ทุกตัว. ทำ frequency response อัตโนมัติด้วย" },
+    L2: { title: "Level 2 — Device Controllers", body: "RTU (Remote Terminal Unit) / PLC ของ inverter, turbine, BESS. มี local intelligence — ตัดสินใจ safety ได้เอง. รับคำสั่งจาก PPC ผ่าน Modbus / IEC 61850" },
+    L1: { title: "Level 1 — Field Sensors", body: "ต่ำสุดของ pyramid — sensors ที่วัดค่าจริง: irradiance, voltage, current, temperature, vibration. สายไฟ analog (4-20mA) หรือ digital (RS-485) เชื่อมขึ้นไปยัง RTU" }
+  };
+  REM.bindHotspots(document.querySelector(".diagram"), document.getElementById("hotspot-info"), hotspotData);
+
+  REM.whenChartReady(() => {
+    const dft = REM.chartDefaults();
+    let freqHistory = REM.freqSeries(60, 50, 0.03);
+
+    // Frequency chart
+    window.chartFreq = new Chart(document.getElementById("chart-freq"), {
+      type: "line",
+      data: {
+        labels: Array.from({length:60}, (_,i) => `${i}s`),
+        datasets: [
+          { label: "Frequency (Hz)", data: freqHistory, borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+          { label: "Upper limit", data: Array(60).fill(50.05), borderColor: "rgba(245,158,11,0.5)", borderWidth: 1, borderDash: [4,4], pointRadius: 0 },
+          { label: "Lower limit", data: Array(60).fill(49.95), borderColor: "rgba(245,158,11,0.5)", borderWidth: 1, borderDash: [4,4], pointRadius: 0 },
+        ]
+      },
+      options: {
+        ...dft,
+        scales: { x: dft.scales.x, y: { ...dft.scales.y, min: 49.7, max: 50.3 } }
+      }
+    });
+
+    // P-Q operating envelope
+    const envelope = [];
+    for (let a = 0; a <= 360; a += 10) {
+      const rad = a * Math.PI / 180;
+      envelope.push({ x: 80 * Math.cos(rad), y: 80 * Math.sin(rad) });
+    }
+    window.chartPQ = new Chart(document.getElementById("chart-pq"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          { label: "Capability Envelope", data: envelope, showLine: true, borderColor: "#a78bfa", backgroundColor: "rgba(167,139,250,0.08)", fill: true, pointRadius: 0, borderWidth: 2 },
+          { label: "Operating Point", data: [{x: 65, y: 15}], backgroundColor: "#22c55e", borderColor: "#15803d", pointRadius: 10, pointStyle: "circle" }
+        ]
+      },
+      options: {
+        ...dft,
+        scales: {
+          x: { ...dft.scales.x, min: -100, max: 100, title: { display:true, text: "P (MW)", color: "#a8b0c5" } },
+          y: { ...dft.scales.y, min: -100, max: 100, title: { display:true, text: "Q (MVAR)", color: "#a8b0c5" } }
+        }
+      }
+    });
+
+    // Live KPIs
+    let p = 65, q = 12, f = 50.0;
+    const upd = () => {
+      p = REM.walk(p, 1.5, 30, 90);
+      q = REM.walk(q, 0.8, -30, 30);
+      f = REM.walk(f, 0.02, 49.93, 50.07);
+      const s = Math.sqrt(p*p + q*q);
+      const pf = +(p / s).toFixed(3);
+
+      document.getElementById("kpi-p").innerHTML = REM.fmt(p, 1) + '<span class="unit">MW</span>';
+      document.getElementById("kpi-q").innerHTML = (q >= 0 ? "+" : "") + REM.fmt(q, 1) + '<span class="unit">MVAR</span>';
+      document.getElementById("kpi-q-mode").textContent = q >= 0 ? "Capacitive (Inject)" : "Inductive (Absorb)";
+      document.getElementById("kpi-pf").innerHTML = pf.toFixed(3) + '<span class="unit"></span>';
+      const pfs = document.getElementById("kpi-pf-status");
+      pfs.className = "delta " + (pf < 0.85 ? "down" : pf < 0.95 ? "flat" : "up");
+      pfs.textContent = pf < 0.85 ? "⚠ Below grid code" : pf < 0.95 ? "OK" : "Excellent";
+
+      document.getElementById("kpi-f").innerHTML = f.toFixed(3) + '<span class="unit">Hz</span>';
+      const fs = document.getElementById("kpi-f-status");
+      const dev = Math.abs(f - 50);
+      fs.className = "delta " + (dev > 0.05 ? "down" : "up");
+      fs.textContent = dev > 0.05 ? "⚠ Out of deadband" : "Within ±0.05Hz";
+
+      // Update P-Q point
+      if (window.chartPQ) {
+        window.chartPQ.data.datasets[1].data = [{x: +p.toFixed(1), y: +q.toFixed(1)}];
+        window.chartPQ.update("none");
+      }
+
+      // Update frequency chart
+      if (window.chartFreq) {
+        freqHistory.shift();
+        freqHistory.push(+f.toFixed(3));
+        window.chartFreq.data.datasets[0].data = freqHistory;
+        window.chartFreq.update("none");
+      }
+    };
+    upd();
+    REM.liveTick(upd, 1500);
+  });
+
+  const gs = {
+    normal: "<strong>Normal:</strong> P = 65 MW, Q = +12 MVAR (slight inject) · PF = 0.98 · f = 50.00 Hz · ทุกค่าใน normal envelope",
+    curtail: "<strong>📉 Curtailment:</strong> TSO ส่ง setpoint = 45 MW (จาก 80 MW potential) · " +
+             "<strong>Reason:</strong> Grid over-supply, congestion, planned outage · " +
+             "<strong>Plant action:</strong> PPC ส่ง command ลด output ของ inverter ทุกตัวอัตโนมัติ, log loss สำหรับ compensation",
+    vlow: "<strong>⬇️ V_grid = 0.92 pu (ต่ำ):</strong> Plant ตอบสนองด้วย <strong>Q injection</strong> (+20 MVAR) ตาม Volt-VAR curve · " +
+          "<strong>Mechanism:</strong> Modern inverter auto-mode — เพิ่ม reactive support เมื่อ voltage drop",
+    vhigh: "<strong>⬆️ V_grid = 1.08 pu (สูง):</strong> Plant <strong>absorb Q</strong> (-15 MVAR) ตาม Volt-VAR · " +
+           "<strong>Common scenario:</strong> ตอนกลางวันที่ rooftop หลายเจ้า export พร้อมกัน — utility plant ช่วยลด voltage",
+    overfreq: "<strong>🚨 f = 50.35 Hz:</strong> เกิน deadband + droop threshold · " +
+              "<strong>Plant action:</strong> ลด P ตาม droop curve (40%/Hz) → P ลดจาก 65 → 50 MW อัตโนมัติใน 5 วินาที · " +
+              "<strong>Note:</strong> นี่คือ Frequency Response — ทำให้ plant ช่วย stabilize grid",
+    underfreq: "<strong>⚠️ f = 49.6 Hz:</strong> ต่ำกว่า nominal · " +
+               "<strong>Plant action:</strong> ถ้ามี BESS → discharge เพิ่ม P · ถ้า solar/wind → ทำงาน max ได้แค่ available · " +
+               "<strong>Reality:</strong> นี่คือ scenario ที่ inertia ของ renewable เป็นปัญหา",
+    lvrt: "<strong>🚨 LVRT Event:</strong> V dropped to 0.15 pu for 150 ms (grid fault upstream) · " +
+          "<strong>Plant action:</strong> Ride-through! Inverter ห้าม disconnect ตาม grid code · " +
+          "หลัง fault clear → recover P กลับมาภายใน 1 วินาที · " +
+          "<strong>Why it matters:</strong> ถ้า plant trip ออก → grid อาจ collapse แบบ cascading"
+  };
+  function gridScenario(k) {
+    if (gs[k]) document.getElementById("grid-readout").innerHTML = gs[k];
+  }
+
+  REM.initQuiz(document.getElementById("quiz"));
+
+  // ============== SIMULATORS ==============
+
+  // SIM-G-1: Frequency Droop Response
+  REM.createSim(document.getElementById("sim-g-1"), {
+    id: "SIM-G-1",
+    title: "Frequency Droop Response — How Plants Stabilize Grid",
+    params: [
+      { key: "droop", label: "Droop Setting (%)", min: 1, max: 10, step: 0.5, default: 4, format: v => v + "%" },
+      { key: "deadband", label: "Deadband (±Hz)", min: 0, max: 0.5, step: 0.01, default: 0.05, format: v => "±" + v.toFixed(2) + " Hz" },
+      { key: "rated", label: "Plant Rated (MW)", min: 10, max: 500, step: 10, default: 100, format: v => v + " MW" },
+      { key: "currentP", label: "Current P Output (% rated)", min: 0, max: 100, step: 5, default: 80, format: v => v + "%" },
+      { key: "freq", label: "Grid Frequency (Hz)", min: 49.0, max: 51.0, step: 0.01, default: 50.00, format: v => v.toFixed(2) + " Hz" },
+    ],
+    presets: [
+      { name: "✅ Normal 50 Hz", values: { droop: 4, deadband: 0.05, rated: 100, currentP: 80, freq: 50.00 } },
+      { name: "⬆️ Over-Freq 50.3 Hz", values: { droop: 4, deadband: 0.05, rated: 100, currentP: 80, freq: 50.30 } },
+      { name: "⬇️ Under-Freq 49.6 Hz", values: { droop: 4, deadband: 0.05, rated: 100, currentP: 80, freq: 49.60 } },
+      { name: "🇹🇭 Thailand Droop (4%)", values: { droop: 4, deadband: 0.05, rated: 100, currentP: 100, freq: 50.20 } },
+    ],
+    learningSteps: [
+      { preset: "✅ Normal 50 Hz", text: "50.00 Hz — no response needed. Plant continues at setpoint" },
+      { preset: "⬆️ Over-Freq 50.3 Hz", text: "Over-freq! → plant reduces P automatically (droop). ดู curve กราฟด้านขวา" },
+      { preset: "⬇️ Under-Freq 49.6 Hz", text: "Under-freq! → plant tries to increase P. Solar/Wind อาจทำไม่ได้ (limited by source) — BESS ช่วยได้!" },
+      { highlight: "droop", text: "Droop % เล็ก = response แรง (สำคัญ), Droop ใหญ่ = response อ่อน. ในไทยใช้ ~4-5%" },
+    ],
+    compute: (p) => {
+      // Calculate plant response from freq deviation
+      const deviation = p.freq - 50.0;
+      let pAdjust = 0;
+      if (Math.abs(deviation) > p.deadband) {
+        const effectiveDev = deviation > 0 ? deviation - p.deadband : deviation + p.deadband;
+        // ΔP/P_rated = -ΔF / (droop × F_nominal / 100)
+        pAdjust = -(effectiveDev / (p.droop * 50 / 100)) * 100; // %
+      }
+      const newP = Math.max(0, Math.min(100, p.currentP + pAdjust));
+      const deltaMW = (newP - p.currentP) / 100 * p.rated;
+
+      // Droop curve points
+      const freqs = Array.from({length: 41}, (_, i) => 49.0 + i * 0.05);
+      const curve = freqs.map(f => {
+        const dev = f - 50.0;
+        if (Math.abs(dev) <= p.deadband) return p.currentP;
+        const eff = dev > 0 ? dev - p.deadband : dev + p.deadband;
+        const adj = -(eff / (p.droop * 50 / 100)) * 100;
+        return Math.max(0, Math.min(100, p.currentP + adj));
+      });
+
+      return {
+        kpis: [
+          { label: "Frequency Deviation", value: (deviation >= 0 ? "+" : "") + deviation.toFixed(3), unit: "Hz", sub: Math.abs(deviation) > p.deadband ? "Out of deadband" : "In deadband" },
+          { label: "P Output Now", value: newP.toFixed(1), unit: "%", sub: deltaMW > 0 ? "▲ Increase" : deltaMW < 0 ? "▼ Decrease" : "→ No change" },
+          { label: "ΔP (MW)", value: (deltaMW >= 0 ? "+" : "") + deltaMW.toFixed(1), unit: "MW", sub: "" },
+          { label: "Response Type", value: deviation > 0 ? "Curtail" : deviation < 0 ? "Boost" : "Idle", unit: "", sub: "" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: freqs.map(f => f.toFixed(2)),
+          datasets: [
+            { label: "Droop Curve (%P)", data: curve.map(v => +v.toFixed(1)), borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.18)", fill: true, tension: 0.05, pointRadius: 0, borderWidth: 2 },
+            { label: "Operating Point", data: freqs.map(f => Math.abs(f - p.freq) < 0.025 ? newP : null), borderColor: "#22c55e", backgroundColor: "#22c55e", pointRadius: 8, fill: false, showLine: false },
+            { label: "Original Setpoint", data: freqs.map(() => p.currentP), borderColor: "rgba(167,139,250,0.4)", borderDash: [3,3], pointRadius: 0, fill: false },
+          ]
+        },
+        chartOptions: { scales: { x: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Frequency (Hz)", color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, min: 0, max: 105, title: { display: true, text: "P Output (% rated)", color: "#a8b0c5" } } } },
+        insight: `f = ${p.freq.toFixed(2)} Hz · Plant @ ${p.currentP}% rated. ` +
+          `${Math.abs(deviation) <= p.deadband ? "Deadband zone — ไม่มี response." : `Plant ${deviation > 0 ? "curtail" : "boost"} P ${Math.abs(deltaMW).toFixed(1)} MW (= ${(newP).toFixed(1)}% rated)`}. ` +
+          `<strong>Droop ${p.droop}% หมายถึง:</strong> 1 Hz off = ${(100 / (p.droop * 50 / 100)).toFixed(0)}% P change → ${(p.rated / (p.droop * 50 / 100)).toFixed(0)} MW shift`
+      };
+    }
+  });
+
+  // SIM-G-2: P-Q Capability Envelope
+  REM.createSim(document.getElementById("sim-g-2"), {
+    id: "SIM-G-2",
+    title: "P-Q Capability Envelope (Inverter Trade-off)",
+    params: [
+      { key: "srated", label: "Inverter S Rating (MVA)", min: 10, max: 200, step: 5, default: 100, format: v => v + " MVA" },
+      { key: "pTarget", label: "Target P (MW)", min: 0, max: 200, step: 5, default: 80, format: v => v + " MW" },
+      { key: "qTarget", label: "Target Q (MVAR)", min: -100, max: 100, step: 5, default: 30, format: v => v + " MVAR" },
+      { key: "pfLimit", label: "Min Power Factor", min: 0.7, max: 1.0, step: 0.05, default: 0.85, format: v => v.toFixed(2) },
+    ],
+    presets: [
+      { name: "Unity PF (Q=0)", values: { srated: 100, pTarget: 100, qTarget: 0, pfLimit: 0.85 } },
+      { name: "Q Support (mild)", values: { srated: 100, pTarget: 80, qTarget: 30, pfLimit: 0.85 } },
+      { name: "Heavy Q Inject", values: { srated: 100, pTarget: 50, qTarget: 80, pfLimit: 0.85 } },
+      { name: "Q Absorb (high V)", values: { srated: 100, pTarget: 70, qTarget: -50, pfLimit: 0.85 } },
+    ],
+    learningSteps: [
+      { preset: "Unity PF (Q=0)", text: "PF = 1.0 — ทุก capacity ใช้ผลิต P ได้เต็มที่" },
+      { preset: "Q Support (mild)", text: "Q = 30 MVAR — P ลดเล็กน้อย แต่ช่วย support voltage ใน grid" },
+      { preset: "Heavy Q Inject", text: "Q = 80 MVAR — P ลดเหลือ 60 MW, S ≈ 100 MVA (full inverter capacity)" },
+      { highlight: "qTarget", text: "ลอง slide Q ออกจาก 0 — ดู P max ที่ allowed ลดลง (เพราะ S = √(P²+Q²) ≤ S_rated)" },
+    ],
+    compute: (p) => {
+      const sRequested = Math.sqrt(p.pTarget * p.pTarget + p.qTarget * p.qTarget);
+      const feasible = sRequested <= p.srated;
+      const pf = sRequested > 0 ? p.pTarget / sRequested : 1.0;
+      const pfOk = pf >= p.pfLimit;
+
+      // Max P available at this Q
+      const maxPAtQ = Math.sqrt(Math.max(0, p.srated * p.srated - p.qTarget * p.qTarget));
+      // Max Q available at this P
+      const maxQAtP = Math.sqrt(Math.max(0, p.srated * p.srated - p.pTarget * p.pTarget));
+
+      // Envelope circle
+      const envelope = [];
+      for (let a = 0; a <= 360; a += 5) {
+        const rad = a * Math.PI / 180;
+        const x = p.srated * Math.cos(rad);
+        const y = p.srated * Math.sin(rad);
+        if (x >= 0) envelope.push({ x: +x.toFixed(1), y: +y.toFixed(1) });
+      }
+
+      // PF limit lines
+      const pfLine1 = [{ x: 0, y: 0 }, { x: p.srated, y: p.srated * Math.tan(Math.acos(p.pfLimit)) }];
+      const pfLine2 = [{ x: 0, y: 0 }, { x: p.srated, y: -p.srated * Math.tan(Math.acos(p.pfLimit)) }];
+
+      return {
+        kpis: [
+          { label: "Requested S", value: sRequested.toFixed(1), unit: "MVA", sub: feasible ? "✓ Within envelope" : "✗ EXCEEDS!" },
+          { label: "Resulting PF", value: pf.toFixed(3), unit: "", sub: pfOk ? "✓ Above limit" : "✗ Below PF limit" },
+          { label: "Max P @ this Q", value: maxPAtQ.toFixed(1), unit: "MW", sub: "" },
+          { label: "Max Q @ this P", value: "±" + maxQAtP.toFixed(1), unit: "MVAR", sub: "" },
+        ],
+        chartType: "scatter",
+        chartData: {
+          datasets: [
+            { label: "Capability Envelope", data: envelope, showLine: true, borderColor: "#a78bfa", backgroundColor: "rgba(167,139,250,0.1)", fill: true, pointRadius: 0, borderWidth: 2 },
+            { label: "PF Limit (upper)", data: pfLine1, showLine: true, borderColor: "rgba(245,158,11,0.5)", borderDash: [4,3], pointRadius: 0, fill: false },
+            { label: "PF Limit (lower)", data: pfLine2, showLine: true, borderColor: "rgba(245,158,11,0.5)", borderDash: [4,3], pointRadius: 0, fill: false },
+            { label: "Operating Point", data: [{ x: p.pTarget, y: p.qTarget }], backgroundColor: feasible && pfOk ? "#22c55e" : "#ef4444", borderColor: feasible && pfOk ? "#15803d" : "#991b1b", pointRadius: 12, pointStyle: "circle" },
+          ]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5" }, min: 0, max: p.srated * 1.15, title: { display: true, text: "Active Power P (MW)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, min: -p.srated * 1.15, max: p.srated * 1.15, title: { display: true, text: "Reactive Power Q (MVAR)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `Apparent Power S = √(P² + Q²) = <strong>${sRequested.toFixed(1)} MVA</strong> ` +
+          `${feasible ? "≤" : ">"} S_rated (${p.srated} MVA). ` +
+          `${feasible && pfOk ? "✅ Operating point feasible!" : !feasible ? "❌ จะ exceed inverter rating — reduce P or Q" : "❌ PF ต่ำกว่า limit — ปรับ Q"}. ` +
+          `<strong>Trade-off:</strong> Inverter เลือก P สูงสุด หรือ Q เยอะ ไม่สามารถทำพร้อมกันได้`
+      };
+    }
+  });
+
+  // SIM-G-3: LVRT Pass/Fail Tester
+  REM.createSim(document.getElementById("sim-g-3"), {
+    id: "SIM-G-3",
+    title: "LVRT (Low Voltage Ride-Through) Pass/Fail Tester",
+    params: [
+      { key: "dipDepth", label: "Voltage Dip Depth (% of nominal)", min: 0, max: 95, step: 5, default: 50, format: v => v + "%" },
+      { key: "dipDuration", label: "Dip Duration (ms)", min: 50, max: 3000, step: 50, default: 150, format: v => v + " ms" },
+      { key: "recoverySlope", label: "Recovery Slope (pu/s)", min: 0.5, max: 5, step: 0.1, default: 2.0, format: v => v.toFixed(1) + " pu/s" },
+      { key: "preFault", label: "Pre-fault Voltage (pu)", min: 0.9, max: 1.1, step: 0.01, default: 1.00, format: v => v.toFixed(2) },
+    ],
+    presets: [
+      { name: "✅ Minor Dip (Pass)", values: { dipDepth: 30, dipDuration: 100, recoverySlope: 3.0, preFault: 1.0 } },
+      { name: "⚠️ Severe (boundary)", values: { dipDepth: 70, dipDuration: 200, recoverySlope: 2.0, preFault: 1.0 } },
+      { name: "🚨 Zero-V (zero crossing)", values: { dipDepth: 95, dipDuration: 150, recoverySlope: 1.5, preFault: 1.0 } },
+      { name: "💥 Too Deep (Fail)", values: { dipDepth: 85, dipDuration: 800, recoverySlope: 0.8, preFault: 1.0 } },
+    ],
+    learningSteps: [
+      { preset: "✅ Minor Dip (Pass)", text: "Minor dip 30% × 100ms — plant ride-through ผ่านง่าย" },
+      { preset: "⚠️ Severe (boundary)", text: "Severe 70% × 200ms — อยู่ใกล้ขอบ envelope grid code" },
+      { preset: "🚨 Zero-V (zero crossing)", text: "Near-zero voltage — IEEE 1547 & TH grid code requires riding through ≥ 150ms even at 0.15 pu" },
+      { preset: "💥 Too Deep (Fail)", text: "Deep + long → plant ต้อง disconnect ตาม grid code" },
+    ],
+    compute: (p) => {
+      const Vremaining = (100 - p.dipDepth) / 100;
+      // Build voltage profile - time series
+      const tArr = [];
+      const vArr = [];
+
+      // Pre-fault (50 ms)
+      for (let t = -50; t <= 0; t += 10) {
+        tArr.push(t); vArr.push(p.preFault);
+      }
+      // Dip
+      for (let t = 1; t <= p.dipDuration; t += 10) {
+        tArr.push(t); vArr.push(Vremaining);
+      }
+      // Recovery
+      let v = Vremaining;
+      let t = p.dipDuration + 10;
+      while (v < p.preFault && t < p.dipDuration + 3000) {
+        v = Math.min(p.preFault, Vremaining + ((t - p.dipDuration) / 1000) * p.recoverySlope);
+        tArr.push(t); vArr.push(+v.toFixed(3));
+        t += 50;
+      }
+      // Post recovery
+      for (let i = 0; i < 5; i++) { tArr.push(t); vArr.push(p.preFault); t += 100; }
+
+      // Grid code envelope (simplified Thailand-like / IEEE 1547):
+      // V ≥ 0.15 pu for 150 ms, then linear recovery to 0.9 pu by 1.5s
+      const envT = [-50, 0, 0, 150, 1500, 3000];
+      const envV = [1.0, 1.0, 0.15, 0.15, 0.90, 0.90];
+
+      // Determine pass/fail by checking if voltage trajectory exceeds (above) envelope
+      let pass = true;
+      let failTime = null;
+      for (let i = 0; i < tArr.length; i++) {
+        const ti = tArr[i];
+        const vi = vArr[i];
+        if (ti < 0) continue;
+        // Find envelope at this time (linear interpolation)
+        let envVal = 0;
+        for (let j = 0; j < envT.length - 1; j++) {
+          if (ti >= envT[j] && ti <= envT[j+1]) {
+            const f = (ti - envT[j]) / Math.max(0.001, (envT[j+1] - envT[j]));
+            envVal = envV[j] + f * (envV[j+1] - envV[j]);
+            break;
+          }
+        }
+        if (ti > envT[envT.length - 1]) envVal = envV[envV.length - 1];
+        if (vi < envVal - 0.001) {
+          pass = false;
+          if (failTime === null) failTime = ti;
+        }
+      }
+
+      return {
+        kpis: [
+          { label: "Minimum V", value: Vremaining.toFixed(2), unit: "pu", sub: p.dipDepth + "% dip" },
+          { label: "Dip Duration", value: p.dipDuration, unit: "ms", sub: "" },
+          { label: "Recovery Time", value: ((p.preFault - Vremaining) / p.recoverySlope * 1000).toFixed(0), unit: "ms", sub: "to nominal" },
+          { label: "Verdict", value: pass ? "✅ PASS" : "❌ FAIL", unit: "", sub: pass ? "Within envelope" : `Trip at t = ${failTime} ms` },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: tArr.map(t => t),
+          datasets: [
+            { label: "Voltage Trajectory", data: tArr.map((t, i) => ({ x: t, y: vArr[i] })), borderColor: pass ? "#22c55e" : "#ef4444", backgroundColor: pass ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)", fill: true, tension: 0, pointRadius: 0, borderWidth: 2.5 },
+            { label: "Grid Code Min Envelope", data: envT.map((t, i) => ({ x: t, y: envV[i] })), borderColor: "#a78bfa", borderDash: [5,3], pointRadius: 0, fill: false, borderWidth: 2 },
+          ]
+        },
+        chartOptions: {
+          scales: {
+            x: { type: "linear", ticks: { color: "#a8b0c5" }, min: -100, max: 3000, title: { display: true, text: "Time (ms)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, min: 0, max: 1.15, title: { display: true, text: "Voltage (pu)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `Voltage drops to ${Vremaining.toFixed(2)} pu for ${p.dipDuration} ms. ` +
+          `<strong>${pass ? "✅ PASS — Plant must remain connected and resume normal operation." : "❌ FAIL — Plant trips (disconnects). อาจ cascade ทำให้ grid down ต่อ"}.</strong> ` +
+          `Thailand grid code: ride-through 0.15 pu × 150ms minimum. ` +
+          `Modern inverter ทำได้ดี — ดู IEC 61400-21 (Wind) และ IEEE 1547-2018 (DER)`
+      };
+    }
+  });
+</script>
+</body>
+</html>

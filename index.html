@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Renewable Energy Monitoring Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<style>
+  .hub-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+    display: flex;
+    flex-direction: column;
+    min-height: 280px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .hub-card:hover { transform: translateY(-4px); border-color: var(--accent-color); text-decoration: none; }
+  .hub-card::after {
+    content: "";
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    opacity: 0.08;
+    transition: opacity .3s;
+  }
+  .hub-card:hover::after { opacity: 0.18; }
+
+  .hub-card .ico {
+    font-size: 40px;
+    width: 64px; height: 64px;
+    border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 1;
+  }
+  .hub-card h3 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: var(--text-1);
+    position: relative;
+    z-index: 1;
+  }
+  .hub-card .subtitle {
+    color: var(--accent-color);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .hub-card .desc {
+    color: var(--text-2);
+    font-size: 14px;
+    flex-grow: 1;
+    position: relative;
+    z-index: 1;
+  }
+  .hub-card .topics {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hub-card .tag {
+    background: var(--bg-2);
+    color: var(--text-2);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .hub-card .cta {
+    margin-top: 18px;
+    color: var(--accent-color);
+    font-weight: 600;
+    font-size: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hub-card.solar { --accent-color: var(--solar); }
+  .hub-card.roof  { --accent-color: var(--roof); }
+  .hub-card.wind  { --accent-color: var(--wind); }
+  .hub-card.bess  { --accent-color: var(--bess); }
+  .hub-card.grid  { --accent-color: var(--grid); }
+
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    position: relative;
+    margin: 32px 0;
+  }
+  .roadmap::before {
+    content: "";
+    position: absolute;
+    top: 22px;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--solar), var(--roof), var(--wind), var(--bess), var(--grid));
+    z-index: 0;
+  }
+  .step {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .step .dot {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--bg-1);
+    border: 2px solid var(--c);
+    color: var(--c);
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+    box-shadow: 0 0 12px var(--c);
+  }
+  .step .lbl { font-size: 13px; color: var(--text-2); }
+
+  @media (max-width: 700px) {
+    .roadmap { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .roadmap::before { display: none; }
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+    padding: 20px;
+    background: var(--bg-1);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+  .stats-bar .stat { text-align: center; }
+  .stats-bar .stat .num {
+    font-size: 28px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--info);
+  }
+  .stats-bar .stat .lbl {
+    font-size: 12px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  @media (max-width: 700px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
+
+  .start-here {
+    background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(139,92,246,0.06));
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--info);
+    padding: 24px;
+    border-radius: var(--radius-md);
+    margin: 32px 0;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html" class="active">หน้าหลัก</a>
+    <a href="solar-farm.html">Solar Farm</a>
+    <a href="solar-roof.html">Solar Roof</a>
+    <a href="wind-farm.html">Wind Farm</a>
+    <a href="bess.html">BESS</a>
+    <a href="grid-management.html">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Training Dashboard for O&amp;M Beginners</span>
+    <h1>Renewable Energy<br>Monitoring Academy</h1>
+    <p>คอร์สเรียนรู้แบบ Interactive สำหรับทีมงาน O&amp;M และ Control Room
+      ที่เริ่มต้นทำงานในวงการพลังงานหมุนเวียน ครอบคลุม Solar, Wind, BESS และ Grid Management
+      พร้อม Live Mock Data, SCADA Diagrams, Fault Simulator และ Quiz ในทุก Module</p>
+  </section>
+
+  <!-- Roadmap -->
+  <section>
+    <div class="roadmap">
+      <div class="step" style="--c: var(--solar);">
+        <div class="dot">1</div><div class="lbl">Solar Farm</div>
+      </div>
+      <div class="step" style="--c: var(--roof);">
+        <div class="dot">2</div><div class="lbl">Solar Roof</div>
+      </div>
+      <div class="step" style="--c: var(--wind);">
+        <div class="dot">3</div><div class="lbl">Wind Farm</div>
+      </div>
+      <div class="step" style="--c: var(--bess);">
+        <div class="dot">4</div><div class="lbl">BESS</div>
+      </div>
+      <div class="step" style="--c: var(--grid);">
+        <div class="dot">5</div><div class="lbl">Grid &amp; SCADA</div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat"><div class="num">5</div><div class="lbl">Modules</div></div>
+      <div class="stat"><div class="num">20+</div><div class="lbl">KPIs &amp; Metrics</div></div>
+      <div class="stat"><div class="num">15+</div><div class="lbl">Fault Scenarios</div></div>
+      <div class="stat"><div class="num">25</div><div class="lbl">Quiz Questions</div></div>
+    </div>
+  </section>
+
+  <div class="start-here">
+    <h3 style="margin-top:0; color: var(--info)">📍 Start Here — สำหรับมือใหม่</h3>
+    <p style="color: var(--text-2); margin-bottom: 8px;">
+      ถ้าคุณเป็นมือใหม่ในวงการพลังงานหมุนเวียน <strong>แนะนำให้เริ่มจาก Module 1 (Solar Farm)</strong>
+      เพราะเป็นระบบที่เข้าใจง่ายที่สุด แล้วค่อยไล่ตามลำดับไปจนถึง Grid &amp; SCADA
+      ซึ่งจะเชื่อมโยงทุกอย่างเข้าด้วยกัน
+    </p>
+    <p style="color: var(--text-2); margin: 0;">
+      ทุก Module มีโครงสร้างเดียวกัน 5 ส่วน: <strong>Concept</strong> (อธิบายด้วยอนาล็อกง่าย ๆ) →
+      <strong>Live Data</strong> (กราฟ real-time จำลอง) → <strong>SCADA Diagram</strong> (คลิก component
+      เพื่อดูรายละเอียด) → <strong>Fault Simulator</strong> (ลองจำลอง fault) → <strong>Quiz</strong>
+      (เช็คความเข้าใจ)
+    </p>
+  </div>
+
+  <!-- Module cards -->
+  <section class="section">
+    <div class="section-header">
+      <h2>เลือก Module ที่ต้องการเรียน</h2>
+      <span class="lead">5 หมวด · เรียงตามความเข้าใจง่ายไปยาก</span>
+    </div>
+
+    <div class="grid cols-3">
+
+      <a href="solar-farm.html" class="hub-card solar">
+        <div class="ico">☀️</div>
+        <div class="subtitle">Module 1</div>
+        <h3>Solar Farm Monitoring</h3>
+        <div class="desc">เรียนรู้การ monitor โรงไฟฟ้าโซลาร์เซลล์ขนาดใหญ่ — Irradiance, Performance Ratio (PR),
+          string-level monitoring, inverter clipping และการอ่าน fault จาก SCADA</div>
+        <div class="topics">
+          <span class="tag">Irradiance</span>
+          <span class="tag">PR</span>
+          <span class="tag">Inverter</span>
+          <span class="tag">Soiling</span>
+        </div>
+        <div class="cta">เริ่มเรียน →</div>
+      </a>
+
+      <a href="solar-roof.html" class="hub-card roof">
+        <div class="ico">🏢</div>
+        <div class="subtitle">Module 2</div>
+        <h3>Solar Rooftop (C&amp;I)</h3>
+        <div class="desc">โซลาร์รูฟท็อปสำหรับโรงงาน/อาคาร — Net metering, Self-consumption ratio,
+          การ monitor หลายโรงพร้อมกัน และ fault เฉพาะของระบบหลังคา</div>
+        <div class="topics">
+          <span class="tag">Net Metering</span>
+          <span class="tag">Self-Consumption</span>
+          <span class="tag">Fleet View</span>
+        </div>
+        <div class="cta">เริ่มเรียน →</div>
+      </a>
+
+      <a href="wind-farm.html" class="hub-card wind">
+        <div class="ico">💨</div>
+        <div class="subtitle">Module 3</div>
+        <h3>Wind Farm Monitoring</h3>
+        <div class="desc">การ monitor wind farm — Power Curve, Cut-in/Rated/Cut-out, Pitch &amp; Yaw control,
+          Anemometer และ Gearbox temperature alarms</div>
+        <div class="topics">
+          <span class="tag">Power Curve</span>
+          <span class="tag">Pitch/Yaw</span>
+          <span class="tag">Gearbox</span>
+        </div>
+        <div class="cta">เริ่มเรียน →</div>
+      </a>
+
+      <a href="bess.html" class="hub-card bess">
+        <div class="ico">🔋</div>
+        <div class="subtitle">Module 4</div>
+        <h3>BESS Monitoring</h3>
+        <div class="desc">Battery Energy Storage System — SOC, DoD, C-rate, BMS hierarchy, thermal management
+          (HVAC), degradation (SoH) และ use cases ของ BESS ในระบบไฟฟ้า</div>
+        <div class="topics">
+          <span class="tag">SOC/SOH</span>
+          <span class="tag">C-rate</span>
+          <span class="tag">Thermal</span>
+          <span class="tag">BMS</span>
+        </div>
+        <div class="cta">เริ่มเรียน →</div>
+      </a>
+
+      <a href="grid-management.html" class="hub-card grid">
+        <div class="ico">⚡</div>
+        <div class="subtitle">Module 5</div>
+        <h3>Grid Management &amp; SCADA</h3>
+        <div class="desc">ภาพรวมการเชื่อมต่อกับ Grid — Active/Reactive Power (P &amp; Q), Frequency,
+          Voltage regulation, Curtailment, SCADA architecture และ Grid Code</div>
+        <div class="topics">
+          <span class="tag">P &amp; Q</span>
+          <span class="tag">Frequency</span>
+          <span class="tag">SCADA</span>
+          <span class="tag">Curtailment</span>
+        </div>
+        <div class="cta">เริ่มเรียน →</div>
+      </a>
+
+      <div class="hub-card" style="--accent-color: var(--info); cursor: default;" onclick="return false;">
+        <div class="ico">🎯</div>
+        <div class="subtitle">Learning Outcomes</div>
+        <h3>สิ่งที่คุณจะได้</h3>
+        <div class="desc" style="font-size: 13px;">
+          ✓ อ่าน Dashboard และ KPI ของระบบ RE ได้<br>
+          ✓ เข้าใจ Power Flow จาก source ไปถึง Grid<br>
+          ✓ วิเคราะห์ Fault เบื้องต้นจากข้อมูล SCADA<br>
+          ✓ รู้จักศัพท์เทคนิคที่ใช้ใน Control Room<br>
+          ✓ พร้อมขึ้นกะใน control room ในระดับ junior operator
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Glossary preview -->
+  <section class="section">
+    <div class="section-header">
+      <h2>คำศัพท์เริ่มต้นที่ควรรู้</h2>
+      <span class="lead">เปิดดูใน module ต่าง ๆ ได้ละเอียดกว่า</span>
+    </div>
+    <div class="grid cols-3">
+      <div class="card">
+        <h3 style="color: var(--solar)">☀️ Solar Terms</h3>
+        <table class="data">
+          <tr><td><strong>Irradiance</strong></td><td>ความเข้มแสงอาทิตย์ (W/m²)</td></tr>
+          <tr><td><strong>PR</strong></td><td>Performance Ratio (%)</td></tr>
+          <tr><td><strong>POA</strong></td><td>Plane Of Array (มุมตั้งฉากกับแผง)</td></tr>
+          <tr><td><strong>STC</strong></td><td>Standard Test Conditions</td></tr>
+          <tr><td><strong>Clipping</strong></td><td>Inverter จำกัด output</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="color: var(--wind)">💨 Wind Terms</h3>
+        <table class="data">
+          <tr><td><strong>Cut-in</strong></td><td>ความเร็วลมเริ่มหมุน (~3 m/s)</td></tr>
+          <tr><td><strong>Rated</strong></td><td>ความเร็วลมเต็มกำลัง (~12 m/s)</td></tr>
+          <tr><td><strong>Cut-out</strong></td><td>ความเร็วลมหยุดเครื่อง (~25 m/s)</td></tr>
+          <tr><td><strong>Yaw</strong></td><td>หันตัวเครื่องตามทิศลม</td></tr>
+          <tr><td><strong>Pitch</strong></td><td>ปรับมุมใบพัด</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="color: var(--bess)">🔋 BESS / Grid Terms</h3>
+        <table class="data">
+          <tr><td><strong>SOC</strong></td><td>State of Charge (%)</td></tr>
+          <tr><td><strong>DoD</strong></td><td>Depth of Discharge (%)</td></tr>
+          <tr><td><strong>SOH</strong></td><td>State of Health (%)</td></tr>
+          <tr><td><strong>P / Q</strong></td><td>Active / Reactive Power</td></tr>
+          <tr><td><strong>SCADA</strong></td><td>Supervisory Control &amp; Data Acquisition</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer style="text-align:center; color: var(--text-3); padding: 40px 0; border-top: 1px solid var(--border); margin-top: 40px;">
+    <p>Renewable Energy Monitoring Academy · Interactive Training Dashboard</p>
+    <p style="font-size: 13px;">References: IEC 61724 (Solar), IEC 61400 (Wind), IEC 62933 (BESS), IEC 61850 (SCADA) · IRENA Grid Codes 2022</p>
+  </footer>
+
+</main>
+
+</body>
+</html>

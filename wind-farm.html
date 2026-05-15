@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wind Farm Monitoring · RE-Monitor Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body class="theme-wind">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html">หน้าหลัก</a>
+    <a href="solar-farm.html">Solar Farm</a>
+    <a href="solar-roof.html">Solar Roof</a>
+    <a href="wind-farm.html" class="active">Wind Farm</a>
+    <a href="bess.html">BESS</a>
+    <a href="grid-management.html">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Module 3 · Intermediate Track</span>
+    <h1>💨 Wind Farm Monitoring</h1>
+    <p>เรียนรู้การ monitor wind turbines ตั้งแต่ Anemometer, Power Curve,
+      Pitch/Yaw mechanism จนถึง Gearbox/Generator temperature alarms
+      ที่ operator ต้องเข้าใจในห้อง Control Room</p>
+  </section>
+
+  <!-- SECTION 1 - CONCEPT -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">1</span> Concept: Wind Turbine ทำงานอย่างไร</h2>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🌪️ Power Curve — กราฟที่สำคัญที่สุด</h3>
+        <p style="color: var(--text-2)">
+          กังหันลมไม่ได้ทำงานเหมือนรถยนต์ที่เร่งได้เรื่อย ๆ — มี <strong>3 ช่วงสำคัญ</strong>:
+        </p>
+        <ul style="color: var(--text-2)">
+          <li><strong>Cut-in Speed (~3 m/s):</strong> ลมต่ำเกินไป กังหันยังหมุนไม่คุ้ม → output = 0</li>
+          <li><strong>Rated Speed (~11–12 m/s):</strong> ถึง output สูงสุดที่ออกแบบไว้</li>
+          <li><strong>Cut-out Speed (~25 m/s):</strong> ลมแรงเกินไป → ต้องหยุดเพื่อความปลอดภัย</li>
+        </ul>
+        <div class="tip">
+          <strong>กฎสำคัญ:</strong> Power ที่ผลิตได้ ∝ <strong>v³</strong> (ลมเพิ่มเท่าตัว → power เพิ่ม 8 เท่า!)
+          เพราะฉะนั้นการเลือก site ที่มีลมเฉลี่ยสูงขึ้นนิดเดียว = revenue ต่างกันมาก
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="analogy">
+          <div class="ico">🎈</div>
+          <h4>Analogy: เปรียบเทียบกับพัดลม + ใบเรือ</h4>
+          <p style="margin: 8px 0 0; color: var(--text-2)">
+            <strong>Pitch Control</strong> = เหมือนปรับมุมใบพัดในเรือใบ
+            ตอนลมแรง → หุบใบ (feather) ลดแรง · ตอนลมพอดี → กางเต็มที่<br><br>
+            <strong>Yaw Control</strong> = เหมือนเรือใบที่หันหัวเข้าหาลม
+            กังหันก็หมุนตัวบนเสา (nacelle) ให้ใบพัดหันรับลมตลอดเวลา<br><br>
+            <strong>Anemometer</strong> = "เทียนวัดลม" บนหลังคา nacelle
+            ตัวเล็ก ๆ แต่สำคัญมาก!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Betz Limit และ Coefficient of Power (Cp)</summary>
+      <p style="color: var(--text-2)">
+        Betz Limit คือ ขีดจำกัดทางทฤษฎีที่กังหันลม <strong>ดูดพลังงานจากลมได้สูงสุด 59.3%</strong>
+        (ที่เหลือ 40.7% ต้องปล่อยให้ลมไหลผ่านไป มิฉะนั้นลมจะหยุดที่ใบพัด)
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Cp (Coefficient of Power)</strong> = สัดส่วนพลังงานที่ดูดได้จริง / พลังงานในลม<br>
+        Modern turbine มี Cp_max ~ 0.45–0.50 (75–84% ของ Betz)
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Power formula:</strong>
+        P = ½ × ρ × A × v³ × Cp
+        <br>(ρ = air density ~1.225 kg/m³, A = swept area, v = wind speed)
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 2 - LIVE DATA -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">2</span> Live Wind Farm Dashboard</h2>
+      <span class="lead"><span class="live-dot"></span>SIMULATED · 20 turbines · 50 MW</span>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi">
+        <div class="label">💨 Wind Speed (hub)</div>
+        <div class="value" id="kpi-wind">0.0<span class="unit">m/s</span></div>
+        <div class="delta" id="kpi-wind-dir">@ 270° W</div>
+      </div>
+      <div class="kpi">
+        <div class="label">⚡ Total Power</div>
+        <div class="value" id="kpi-power">0<span class="unit">MW</span></div>
+        <div class="delta up" id="kpi-cf">CF: 0%</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🔄 Online Turbines</div>
+        <div class="value" id="kpi-online">20/20<span class="unit"></span></div>
+        <div class="delta up">All running</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🌡️ Gearbox Oil Temp</div>
+        <div class="value" id="kpi-gear">55<span class="unit">°C</span></div>
+        <div class="delta" id="kpi-gear-status">Normal (&lt;75°C)</div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top: 18px;">
+      <div class="card">
+        <h3>📈 Power Curve (Theoretical vs Actual)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          จุด <span style="color:#06b6d4">●</span> = data point จริง · เส้น <span style="color:#22c55e">━</span> = power curve ที่ design ไว้<br>
+          ถ้าจุดอยู่ "ใต้เส้น" → underperforming · "เกาะเส้น" = ดี · กระจาย = ปัญหา
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-curve"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>🧭 Wind Rose — ทิศและความถี่ลม</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          แต่ละขีดยาวแสดงความถี่ที่ลมมาจากทิศนั้น สำหรับการวางแนวกังหัน
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-rose"></canvas></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Capacity Factor (CF) คืออะไร</summary>
+      <p style="color: var(--text-2)">
+        CF = <code style="background:var(--bg-2); padding:2px 6px; border-radius:4px;">
+        Actual energy / (Rated power × hours)</code> × 100%
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Typical CF:</strong> Solar PV (Thailand): 17–19% · Onshore wind: 25–40% · Offshore wind: 40–55%<br>
+        CF ต่ำไม่ได้แปลว่า turbine แย่ — แต่บอกว่าลมที่ site นั้นมีความสม่ำเสมอแค่ไหน
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 3 - TURBINE DIAGRAM -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">3</span> Wind Turbine Anatomy</h2>
+      <span class="lead">คลิกที่ component เพื่อดูรายละเอียด</span>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1000 460" xmlns="http://www.w3.org/2000/svg">
+        <!-- Cloud -->
+        <g opacity="0.3">
+          <ellipse cx="200" cy="60" rx="60" ry="20" fill="#94a3b8"/>
+          <ellipse cx="800" cy="80" rx="80" ry="25" fill="#94a3b8"/>
+        </g>
+
+        <!-- Wind arrows -->
+        <g stroke="#22d3ee" stroke-width="2" fill="none" opacity="0.7">
+          <path d="M 50 200 L 200 200" marker-end="url(#wa)"/>
+          <path d="M 50 250 L 200 250" marker-end="url(#wa)"/>
+          <path d="M 50 300 L 200 300" marker-end="url(#wa)"/>
+          <defs>
+            <marker id="wa" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+              <polygon points="0 0, 9 3, 0 6" fill="#22d3ee"/>
+            </marker>
+          </defs>
+        </g>
+        <text x="120" y="190" fill="#22d3ee" font-size="12" font-weight="600">WIND</text>
+
+        <!-- Blades (rotor) -->
+        <g class="hotspot" data-key="rotor" transform="translate(450, 230)">
+          <circle cx="0" cy="0" r="14" fill="#0e7490" stroke="#06b6d4" stroke-width="2"/>
+          <g fill="#22d3ee" opacity="0.9">
+            <path d="M -4 -4 L -4 -180 L 4 -180 L 6 -4 Z"/>
+            <path d="M -4 -4 L -160 80 L -156 88 L 4 4 Z"/>
+            <path d="M -4 4 L 160 80 L 156 88 L 4 -4 Z" transform="scale(-1,1)"/>
+          </g>
+          <text x="0" y="-200" text-anchor="middle" fill="#67e8f9" font-size="13" font-weight="600">Rotor + Blades</text>
+        </g>
+
+        <!-- Nacelle -->
+        <g class="hotspot" data-key="nacelle">
+          <rect x="460" y="220" width="140" height="50" rx="10" fill="#1f2937" stroke="#06b6d4" stroke-width="2"/>
+          <text x="530" y="252" text-anchor="middle" fill="#67e8f9" font-size="12" font-weight="700">NACELLE</text>
+          <!-- Anemometer on top -->
+          <g class="hotspot" data-key="anemo" transform="translate(560, 220)">
+            <line x1="0" y1="0" x2="0" y2="-20" stroke="#fbbf24" stroke-width="2"/>
+            <circle cx="-5" cy="-22" r="3" fill="#fbbf24"/>
+            <circle cx="5" cy="-22" r="3" fill="#fbbf24"/>
+            <text x="14" y="-18" fill="#fcd34d" font-size="9">Anemometer</text>
+          </g>
+        </g>
+
+        <!-- Internal components shown around nacelle -->
+        <!-- Gearbox -->
+        <g class="hotspot" data-key="gearbox">
+          <rect x="700" y="220" width="80" height="50" fill="#7c3aed" stroke="#a78bfa" stroke-width="2" rx="4"/>
+          <text x="740" y="240" text-anchor="middle" fill="#ddd6fe" font-size="11" font-weight="700">Gearbox</text>
+          <text x="740" y="255" text-anchor="middle" fill="#ddd6fe" font-size="10">1:90 ratio</text>
+          <line x1="600" y1="245" x2="700" y2="245" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 2"/>
+        </g>
+
+        <!-- Generator -->
+        <g class="hotspot" data-key="generator">
+          <rect x="800" y="220" width="80" height="50" fill="#15803d" stroke="#22c55e" stroke-width="2" rx="4"/>
+          <text x="840" y="240" text-anchor="middle" fill="#bbf7d0" font-size="11" font-weight="700">Generator</text>
+          <text x="840" y="255" text-anchor="middle" fill="#bbf7d0" font-size="10">DFIG/PMSG</text>
+          <line x1="780" y1="245" x2="800" y2="245" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 2"/>
+        </g>
+
+        <!-- Yaw motor at base of nacelle -->
+        <g class="hotspot" data-key="yaw">
+          <circle cx="530" cy="285" r="8" fill="#f59e0b" stroke="#fbbf24" stroke-width="2"/>
+          <text x="555" y="290" fill="#fcd34d" font-size="10">Yaw motor</text>
+        </g>
+
+        <!-- Tower -->
+        <g class="hotspot" data-key="tower">
+          <path d="M 510 290 L 490 440 L 570 440 L 550 290 Z"
+                fill="#374151" stroke="#9ca3af" stroke-width="1.5"/>
+          <line x1="500" y1="340" x2="560" y2="340" stroke="#6b7280" stroke-width="0.8"/>
+          <line x1="495" y1="390" x2="565" y2="390" stroke="#6b7280" stroke-width="0.8"/>
+          <text x="530" y="425" text-anchor="middle" fill="#9ca3af" font-size="10">Tower</text>
+        </g>
+
+        <!-- Foundation -->
+        <rect x="470" y="440" width="120" height="15" fill="#525252"/>
+        <line x1="380" y1="455" x2="680" y2="455" stroke="#3b3b3b" stroke-width="4"/>
+
+        <!-- Underground cable -->
+        <path d="M 530 455 Q 700 470 870 460" stroke="#22c55e" stroke-width="2" fill="none" class="flow-line"/>
+        <text x="700" y="440" text-anchor="middle" fill="#86efac" font-size="10">Underground AC</text>
+
+        <!-- Substation -->
+        <g class="hotspot" data-key="sub">
+          <rect x="870" y="395" width="80" height="50" fill="#1f2937" stroke="#22c55e" stroke-width="2" rx="4"/>
+          <text x="910" y="422" text-anchor="middle" fill="#86efac" font-size="11">Substation</text>
+          <text x="910" y="436" text-anchor="middle" fill="#86efac" font-size="9">to Grid</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hotspot-info" id="hotspot-info">
+      👆 คลิก component เพื่อดูรายละเอียด
+    </div>
+  </section>
+
+  <!-- SECTION 4 - FAULT SIMULATOR -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">4</span> Wind Turbine Fault Simulator</h2>
+    </div>
+
+    <div class="card">
+      <p style="color: var(--text-2)">
+        เลือก scenario เพื่อดูว่า fault แต่ละแบบทำให้ data บน dashboard เปลี่ยนอย่างไร
+      </p>
+
+      <div class="btn-group" style="margin: 16px 0;">
+        <button class="btn" onclick="windScenario('normal')">✅ Normal</button>
+        <button class="btn warn" onclick="windScenario('yaw')">↩️ Yaw Misalignment</button>
+        <button class="btn warn" onclick="windScenario('pitch')">🔧 Pitch Sensor Drift</button>
+        <button class="btn danger" onclick="windScenario('gearbox')">🌡️ Gearbox Over-Temp</button>
+        <button class="btn danger" onclick="windScenario('vibration')">📳 Drive-train Vibration</button>
+        <button class="btn danger" onclick="windScenario('cutout')">🚨 Cut-out (Storm)</button>
+        <button class="btn warn" onclick="windScenario('icing')">❄️ Blade Icing</button>
+      </div>
+
+      <div id="wind-readout" class="hotspot-info" style="border-left-color: var(--warn);">
+        เลือก scenario เพื่อดู symptom
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Gearbox Failure Prediction</summary>
+      <p style="color: var(--text-2)">
+        การพัง gearbox = downtime หลายเดือน + ต้นทุน $300k–$500k ต่อตัว
+        เป็น single largest cost driver ของ wind farm O&amp;M
+      </p>
+      <p style="color: var(--text-2)">
+        Modern approach ใช้ SCADA-based <strong>thermophysics modeling</strong> เปรียบเทียบ oil temp ที่วัดได้
+        กับ temp ที่ model ทำนายจาก wind speed + power output ถ้า "residual" สูงเกินไป →
+        แจ้งเตือนล่วงหน้าได้ <strong>หลายเดือน</strong>ก่อนพังจริง
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 5 - ALARM TABLE -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">5</span> Common Wind Turbine Alarms</h2>
+    </div>
+
+    <div class="card" style="padding: 0; overflow-x: auto;">
+      <table class="data">
+        <thead>
+          <tr><th>Alarm</th><th>Typical Threshold</th><th>What it means</th><th>Operator Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Wind speed high</strong></td><td>≥ 25 m/s sustained</td><td>Storm protection — turbine ต้องหยุด</td><td>ไม่ทำอะไร, รอลมลด, auto-restart</td></tr>
+          <tr><td><strong>Gearbox oil temp high</strong></td><td>≥ 75°C</td><td>Cooling issue or excessive load</td><td>ลด power, ตรวจ oil cooler, oil sample</td></tr>
+          <tr><td><strong>Generator winding temp</strong></td><td>≥ 140°C (class F)</td><td>Overload หรือ cooling fault</td><td>De-rate, ตรวจ ventilation</td></tr>
+          <tr><td><strong>Nacelle vibration</strong></td><td>≥ 2.0 mm/s RMS (ISO 10816)</td><td>Bearing wear, misalignment</td><td>Inspect, schedule vibration analysis</td></tr>
+          <tr><td><strong>Yaw misalignment</strong></td><td>&gt; 8° sustained</td><td>Wind vane fault or yaw motor slow</td><td>Calibrate wind vane, check yaw drive</td></tr>
+          <tr><td><strong>Pitch position fault</strong></td><td>command vs actual diff &gt; 2°</td><td>Pitch motor/bearing issue</td><td>Stop, manual reset, inspect pitch system</td></tr>
+          <tr><td><strong>Hydraulic pressure low</strong></td><td>&lt; 80% nominal</td><td>Pump fault or leak</td><td>Leak inspection, top up oil</td></tr>
+          <tr><td><strong>Grid loss</strong></td><td>V or f out of range &gt; 200ms</td><td>Grid disturbance</td><td>FRT ride-through, auto-reconnect</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6 - SIMULATORS -->
+  <section class="section" id="sims">
+    <div class="section-header">
+      <h2><span class="num">6</span> 🧪 Interactive Simulators</h2>
+      <span class="lead">3 simulators · เล่นกับพลังงานลม</span>
+    </div>
+
+    <p style="color: var(--text-2)">
+      ปรับ wind speed, turbine design, site parameters ดูว่าผลต่างกันอย่างไร
+    </p>
+
+    <div id="sim-w-1"></div>
+    <div id="sim-w-2"></div>
+    <div id="sim-w-3"></div>
+  </section>
+
+  <!-- SECTION 7 - QUIZ -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">7</span> Knowledge Check</h2>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <h4>5 คำถาม</h4>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">1. ลมที่ hub height = 14 m/s กังหัน rated 2.5 MW กำลังผลิต = ?
+          (สมมติ rated wind speed = 12 m/s)</div>
+        <div class="options">
+          <button class="opt">0 MW (ลมแรงไป)</button>
+          <button class="opt">~ 5 MW (เพิ่มเป็นสองเท่า)</button>
+          <button class="opt">2.5 MW (rated power — clipped)</button>
+          <button class="opt">1.25 MW (ครึ่งหนึ่ง)</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: 2.5 MW</strong> — เมื่อลมเกิน rated speed กังหันใช้ pitch ปรับใบเพื่อ
+          จำกัด output ไว้ที่ rated เท่านั้น ไม่ใช่ทำงานเกิน
+        </div>
+      </div>
+
+      <div class="q" data-answer="0">
+        <div class="q-text">2. กังหันตัวหนึ่งใน wind farm ผลิตได้น้อยกว่าเพื่อนข้าง ๆ 15% แม้ลมเท่ากัน
+          ตรวจ pitch ก็ปกติ — น่าจะเป็นอะไร?</div>
+        <div class="options">
+          <button class="opt">Yaw misalignment — wind vane offset ทำให้กังหันหันไม่ตรงลม</button>
+          <button class="opt">Cut-out activated</button>
+          <button class="opt">Generator pole fault</button>
+          <button class="opt">Tower lean</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Yaw misalignment</strong> — Static yaw error 10° = output drop ~3-5%
+          คือสาเหตุที่พบบ่อย ตรวจโดย LIDAR หรือเช็ค wind vane calibration
+        </div>
+      </div>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">3. SCADA alarm: "Gearbox oil temp = 82°C" — operator ควรทำอะไร?</div>
+        <div class="options">
+          <button class="opt">รอดูก่อน อาจจะลดเอง</button>
+          <button class="opt">De-rate (ลด power) + ตรวจ oil cooler + อาจสั่งหยุดถ้าไม่ลดใน 15 นาที</button>
+          <button class="opt">เพิ่ม power เพื่อระบายร้อนได้เร็วขึ้น</button>
+          <button class="opt">ปิดทันทีทุกตัวใน farm</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: De-rate + investigate</strong> — Threshold 75°C คือ warning,
+          ถ้าขึ้นเรื่อย ๆ ต้องลดภาระและตรวจ root cause (cooler ตัน, oil viscosity, bearing wear)
+        </div>
+      </div>
+
+      <div class="q" data-answer="3">
+        <div class="q-text">4. ทำไม Power Curve ของ Wind Turbine ถึงเป็น cubic (v³) ไม่ใช่ linear?</div>
+        <div class="options">
+          <button class="opt">เพราะ inverter design</button>
+          <button class="opt">เพราะ gearbox</button>
+          <button class="opt">เพราะ generator</button>
+          <button class="opt">เพราะ Kinetic Energy ของลม = ½ × mass × v² และ mass flow rate = ρ × A × v → power ∝ v³</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: ฟิสิกส์</strong> — Mass flow rate ของลมเป็นสัดส่วนกับ v
+          และ kinetic energy ของอนุภาคเป็นสัดส่วนกับ v² คูณกันได้ v³
+          นี่คือเหตุผลที่ site selection สำคัญมากใน wind project
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">5. ลม 26 m/s กังหันหยุด แต่หลังจากลมลดลง 22 m/s แล้ว 30 นาที กังหันยังไม่กลับมา —
+          น่าจะเป็นอะไร?</div>
+        <div class="options">
+          <button class="opt">เครื่องเสีย ต้องเปลี่ยน</button>
+          <button class="opt">Operator ลืมกด restart</button>
+          <button class="opt">"Cut-out hysteresis" — ต้องรอให้ลมลดต่ำกว่า threshold ที่ต่ำกว่า cut-out (เช่น 20 m/s) เป็นเวลานานพอ</button>
+          <button class="opt">Grid down</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Hysteresis</strong> — กังหันมี restart threshold ต่ำกว่า cut-out
+          และต้องรอ wind moving average เพื่อกัน turbine กระพริบขึ้น-ลงในสภาพลมแรงสุดท้าย
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="module-footer">
+    <a href="solar-roof.html" class="btn secondary">← Solar Roof</a>
+    <a href="bess.html" class="btn">Module 4: BESS →</a>
+  </div>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+  // Hotspots
+  const hotspotData = {
+    rotor: { title: "🌀 Rotor & Blades", body: "ใบพัด 3 ใบทำจาก fiberglass หรือ carbon fiber ยาว 40-100 m. หมุนช้าแต่แรงบิดสูง (5-15 RPM). Pitch system ปรับมุมใบ ±90°" },
+    nacelle: { title: "📦 Nacelle", body: "ห้องเครื่องบนยอดเสา — บรรจุ gearbox, generator, control system, hydraulic. หนัก 60-300 ตันแล้วแต่ขนาด" },
+    anemo: { title: "💨 Anemometer & Wind Vane", body: "อยู่บนหลังคา nacelle — วัดความเร็วและทิศลม. CRITICAL: ถ้า calibrate ผิด → yaw control ผิดทั้งระบบ → loss 3-8%" },
+    gearbox: { title: "⚙️ Gearbox", body: "เพิ่มรอบจาก rotor (~15 RPM) เป็น generator speed (~1500 RPM) ด้วย ratio ~1:90. PRiSM monitoring focus หลัก — oil temp, vibration, pressure" },
+    generator: { title: "🔌 Generator", body: "แปลงพลังงานกล → ไฟฟ้า. Modern: DFIG (Doubly-Fed Induction) หรือ PMSG (Permanent Magnet) เชื่อมต่อ grid ผ่าน converter" },
+    yaw: { title: "↻ Yaw Drive", body: "มอเตอร์หมุน nacelle ทั้งหมดให้หันตามทิศลม. ปกติ rotate ช้า ๆ ~0.5°/s. ถ้าหันไม่ตรง = yaw misalignment" },
+    tower: { title: "🗼 Tower", body: "สูง 80-180 m, ทำจากเหล็ก/concrete. ต้องคำนวณ resonance frequency ให้พ้นช่วง rotor speed เพื่อป้องกันการสั่นสะเทือนรุนแรง" },
+    sub: { title: "⚡ Wind Farm Substation", body: "รวมไฟจากทุก turbine (33 kV หรือ 66 kV array cable) ยกขึ้นเป็น HV (115/230 kV) ก่อนส่งเข้า main grid" }
+  };
+  REM.bindHotspots(document.querySelector(".diagram"), document.getElementById("hotspot-info"), hotspotData);
+
+  // Charts
+  REM.whenChartReady(() => {
+    const dft = REM.chartDefaults();
+
+    // Power curve - theoretical line + scatter actual
+    const speeds = Array.from({length: 27}, (_, i) => i);
+    const theoreticalCurve = speeds.map(v => REM.windPowerCurve(v, 2500));
+    const actualPoints = [];
+    for (let i = 0; i < 80; i++) {
+      const v = 2 + Math.random() * 22;
+      const ideal = REM.windPowerCurve(v, 2500);
+      const p = ideal * (0.85 + Math.random() * 0.15);
+      actualPoints.push({ x: +v.toFixed(2), y: +p.toFixed(1) });
+    }
+
+    window.chartCurve = new Chart(document.getElementById("chart-curve"), {
+      type: "scatter",
+      data: {
+        datasets: [
+          {
+            label: "Theoretical Power Curve",
+            type: "line",
+            data: speeds.map(v => ({ x: v, y: REM.windPowerCurve(v, 2500) })),
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34,197,94,0.1)",
+            tension: 0.4,
+            pointRadius: 0,
+            borderWidth: 2.5,
+          },
+          {
+            label: "Actual Data Points",
+            data: actualPoints,
+            backgroundColor: "rgba(6,182,212,0.7)",
+            borderColor: "#06b6d4",
+            pointRadius: 4,
+          }
+        ]
+      },
+      options: {
+        ...dft,
+        scales: {
+          x: { ...dft.scales.x, title: { display: true, text: "Wind Speed (m/s)", color: "#a8b0c5" }, min: 0, max: 26 },
+          y: { ...dft.scales.y, title: { display: true, text: "Power (kW)", color: "#a8b0c5" }, min: 0, max: 2800 },
+        }
+      }
+    });
+
+    // Wind rose (polar bar)
+    const dirs = ["N","NE","E","SE","S","SW","W","NW"];
+    const freq = [5, 8, 12, 9, 6, 14, 28, 18]; // % - dominated by W
+    window.chartRose = new Chart(document.getElementById("chart-rose"), {
+      type: "polarArea",
+      data: {
+        labels: dirs,
+        datasets: [{
+          label: "Wind Frequency (%)",
+          data: freq,
+          backgroundColor: ["rgba(6,182,212,0.6)","rgba(34,211,238,0.6)","rgba(56,189,248,0.6)","rgba(96,165,250,0.6)","rgba(139,92,246,0.6)","rgba(167,139,250,0.6)","rgba(217,70,239,0.7)","rgba(244,114,182,0.6)"],
+          borderColor: "#0e7490",
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#a8b0c5" } } },
+        scales: {
+          r: { ticks: { color: "#a8b0c5", backdropColor: "transparent" }, grid: { color: "rgba(60,70,100,0.25)" }, angleLines: { color: "rgba(60,70,100,0.3)" } }
+        }
+      }
+    });
+
+    // Live KPIs
+    let baseWind = 9;
+    const updateKPI = () => {
+      baseWind = REM.walk(baseWind, 0.6, 4, 16);
+      const wind = +baseWind.toFixed(1);
+      const powerPerTurbine = REM.windPowerCurve(wind, 2500);
+      const onlineCount = wind > 25 ? 0 : 20;
+      const totalPower = (powerPerTurbine * onlineCount) / 1000;
+      const cf = ((powerPerTurbine / 2500) * 100).toFixed(0);
+      const gearTemp = 45 + (powerPerTurbine / 2500) * 30 + Math.random() * 4;
+      const dir = 250 + (Math.random() - 0.5) * 30;
+
+      document.getElementById("kpi-wind").innerHTML = wind + '<span class="unit">m/s</span>';
+      document.getElementById("kpi-wind-dir").textContent = `@ ${Math.round(dir)}° ${dir < 270 ? "WSW" : "W"}`;
+      document.getElementById("kpi-power").innerHTML = REM.fmt(totalPower, 1) + '<span class="unit">MW</span>';
+      document.getElementById("kpi-cf").textContent = `CF: ${cf}%`;
+      document.getElementById("kpi-online").innerHTML = onlineCount + '/20<span class="unit"></span>';
+      document.getElementById("kpi-gear").innerHTML = REM.fmt(gearTemp, 0) + '<span class="unit">°C</span>';
+
+      const gs = document.getElementById("kpi-gear-status");
+      gs.className = "delta " + (gearTemp > 75 ? "down" : gearTemp > 65 ? "flat" : "up");
+      gs.textContent = gearTemp > 75 ? "⚠ HIGH" : gearTemp > 65 ? "Watch" : "Normal (<75°C)";
+    };
+    updateKPI();
+    REM.liveTick(updateKPI, 2500);
+  });
+
+  // Fault simulator
+  const ws = {
+    normal: "<strong>Normal:</strong> ทุก turbine online · Wind 9 m/s · Power 21 MW · ทุก temp ปกติ",
+    yaw: "<strong>↩️ Yaw Misalignment +12°:</strong> Output ตก ~6% เทียบ neighboring turbine · " +
+         "<strong>Cause:</strong> Wind vane drift, yaw motor slow · " +
+         "<strong>Action:</strong> Calibrate wind vane (LIDAR หรือ met mast reference)",
+    pitch: "<strong>🔧 Pitch Sensor Drift:</strong> Power curve ของ turbine ตัวนี้กระจายมากผิดปกติ · " +
+           "<strong>Cause:</strong> Pitch encoder ผิด, position feedback ขัดข้อง · " +
+           "<strong>Action:</strong> Stop turbine, re-calibrate pitch encoder",
+    gearbox: "<strong>🌡️ Gearbox Over-Temp 82°C:</strong> Alarm L1 · " +
+             "<strong>Cause:</strong> Oil cooler ตัน, oil viscosity เสื่อม, bearing wear · " +
+             "<strong>Action:</strong> De-rate to 70%, oil sample for ferrography, ถ้าไม่ลด → controlled stop",
+    vibration: "<strong>📳 Drive-train Vibration 2.8 mm/s RMS:</strong> เกิน ISO 10816 alarm · " +
+               "<strong>Cause:</strong> Bearing wear, misalignment, blade imbalance · " +
+               "<strong>Action:</strong> Vibration analysis (FFT), schedule borescope inspection",
+    cutout: "<strong>🚨 Cut-out Activated:</strong> Wind 27 m/s sustained · Turbine pitched-to-feather + brake · " +
+            "<strong>Cause:</strong> Storm condition · " +
+            "<strong>Action:</strong> ไม่ต้องทำอะไร — auto-restart เมื่อ wind &lt; 20 m/s นาน &gt; 10 นาที",
+    icing: "<strong>❄️ Blade Icing:</strong> Output ตก 15-30% โดยไม่มี fault code · มี vibration anomaly · " +
+           "<strong>Cause:</strong> น้ำแข็งเกาะบนใบในที่หนาว (in TH rare แต่ใน offshore SE Asia ยังเจอ) · " +
+           "<strong>Action:</strong> Activate blade heating system หรือ stop จนกว่าจะละลาย"
+  };
+  function windScenario(k) {
+    if (ws[k]) document.getElementById("wind-readout").innerHTML = ws[k];
+  }
+
+  REM.initQuiz(document.getElementById("quiz"));
+
+  // ============== SIMULATORS ==============
+
+  // SIM-W-1: Power Curve Playground
+  REM.createSim(document.getElementById("sim-w-1"), {
+    id: "SIM-W-1",
+    title: "Power Curve Playground (v³ Relationship)",
+    params: [
+      { key: "v", label: "Wind Speed (m/s)", min: 0, max: 30, step: 0.5, default: 9, format: v => v + " m/s" },
+      { key: "rho", label: "Air Density (kg/m³)", min: 0.9, max: 1.3, step: 0.01, default: 1.225, format: v => v + " kg/m³" },
+      { key: "dia", label: "Rotor Diameter (m)", min: 50, max: 180, step: 5, default: 100, format: v => v + " m" },
+      { key: "cp", label: "Coefficient of Power (Cp)", min: 0.2, max: 0.55, step: 0.01, default: 0.45, format: v => v.toFixed(2) },
+      { key: "rated", label: "Rated Power (kW)", min: 500, max: 8000, step: 250, default: 2500, format: v => v + " kW" },
+      { key: "cutin", label: "Cut-in Speed (m/s)", min: 2, max: 5, step: 0.5, default: 3, format: v => v + " m/s" },
+      { key: "cutout", label: "Cut-out Speed (m/s)", min: 20, max: 30, step: 1, default: 25, format: v => v + " m/s" },
+    ],
+    presets: [
+      { name: "🌬️ Light Wind 5 m/s", values: { v: 5, rho: 1.225, dia: 100, cp: 0.45, rated: 2500, cutin: 3, cutout: 25 } },
+      { name: "💨 Good Wind 9 m/s", values: { v: 9, rho: 1.225, dia: 100, cp: 0.45, rated: 2500, cutin: 3, cutout: 25 } },
+      { name: "🌪️ Rated 12 m/s", values: { v: 12, rho: 1.225, dia: 100, cp: 0.45, rated: 2500, cutin: 3, cutout: 25 } },
+      { name: "⛰️ High Altitude (thin air)", values: { v: 10, rho: 0.95, dia: 100, cp: 0.45, rated: 2500, cutin: 3, cutout: 25 } },
+      { name: "🦣 Mega Turbine 15 MW", values: { v: 10, rho: 1.225, dia: 180, cp: 0.48, rated: 15000, cutin: 3, cutout: 28 } },
+    ],
+    learningSteps: [
+      { highlight: "v", text: "ลองเลื่อน wind speed จาก 5 → 10 m/s — สังเกตว่า power เพิ่ม 8 เท่า ไม่ใช่ 2 เท่า! เพราะ v³" },
+      { highlight: "rho", text: "Air density: อากาศเย็น/ความสูงต่ำ = หนาแน่นกว่า → power มากกว่า. ในเขตร้อน (40°C) density ลดลง ~10%" },
+      { highlight: "dia", text: "เพิ่ม rotor diameter 2 เท่า = swept area เพิ่ม 4 เท่า → power เพิ่ม 4 เท่า. นี่คือเหตุที่ turbine ใหม่ ๆ ใบใหญ่ขึ้นเรื่อย ๆ" },
+      { highlight: "cp", text: "Cp = efficiency ของ rotor. Theoretical max = 0.593 (Betz limit). Modern turbines ทำได้ ~0.45-0.50" },
+      { highlight: "rated", text: "Rated power = ceiling — เกิน rated wind speed แล้ว output จะค้างที่ rated (pitch control limit)" },
+    ],
+    compute: (p) => {
+      const area = Math.PI * Math.pow(p.dia / 2, 2);
+      // Power in wind = 0.5 * rho * A * v^3 (W)
+      const windPower = 0.5 * p.rho * area * Math.pow(p.v, 3);
+      const extractedW = windPower * p.cp;
+      const extractedKW = extractedW / 1000;
+      let actual = 0;
+      if (p.v >= p.cutin && p.v < p.cutout) {
+        actual = Math.min(p.rated, extractedKW);
+      }
+
+      // Power curve datapoints
+      const speeds = Array.from({length: 35}, (_, i) => i);
+      const curve = speeds.map(v => {
+        if (v < p.cutin || v >= p.cutout) return 0;
+        const extracted = 0.5 * p.rho * area * Math.pow(v, 3) * p.cp / 1000;
+        return Math.min(p.rated, extracted);
+      });
+
+      // Theoretical Betz limit curve
+      const betzCurve = speeds.map(v => {
+        if (v < p.cutin || v >= p.cutout) return 0;
+        const extracted = 0.5 * p.rho * area * Math.pow(v, 3) * 0.593 / 1000;
+        return Math.min(p.rated * 1.3, extracted);
+      });
+
+      return {
+        kpis: [
+          { label: "Wind Power Available", value: REM.fmt(windPower / 1000, 0), unit: "kW", sub: "in the wind" },
+          { label: "Cp × Available", value: REM.fmt(extractedKW, 0), unit: "kW", sub: "rotor extracts" },
+          { label: "Actual Output", value: REM.fmt(actual, 0), unit: "kW", sub: p.v < p.cutin ? "Below cut-in" : p.v >= p.cutout ? "Cut-out (storm)" : actual >= p.rated ? "At rated" : "On curve" },
+          { label: "% of Rated", value: ((actual / p.rated) * 100).toFixed(0), unit: "%", sub: "" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: speeds.map(s => s + ""),
+          datasets: [
+            { label: "Your Turbine Curve", data: curve.map(v => +v.toFixed(0)), borderColor: "#06b6d4", backgroundColor: "rgba(6,182,212,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2.5 },
+            { label: "Betz Theoretical Max", data: betzCurve.map(v => +v.toFixed(0)), borderColor: "rgba(167,139,250,0.6)", borderDash: [4,4], pointRadius: 0, fill: false },
+            { label: "Operating Point", data: speeds.map(s => s === Math.round(p.v) ? actual.toFixed(0) : null), borderColor: "#22c55e", backgroundColor: "#22c55e", pointRadius: 8, fill: false, showLine: false },
+          ]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Wind Speed (m/s)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Power (kW)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `Wind ${p.v} m/s · Power = ${REM.fmt(actual, 0)} kW (${((actual / p.rated) * 100).toFixed(0)}% of rated). ` +
+          `<strong>v³ effect:</strong> ถ้าเพิ่ม v อีก 10% (เป็น ${(p.v*1.1).toFixed(1)} m/s) → power เพิ่มเป็น ${REM.fmt(actual * 1.331, 0)} kW (+33%)! ` +
+          `<br>นี่คือเหตุที่ <strong>site selection</strong> สำคัญที่สุดใน wind project — mean wind ต่างกัน 1 m/s = revenue ต่างกัน 30%+`
+      };
+    }
+  });
+
+  // SIM-W-2: Wake Loss Visualizer (simplified)
+  REM.createSim(document.getElementById("sim-w-2"), {
+    id: "SIM-W-2",
+    title: "Wake Loss Visualizer — Turbine Spacing Effect",
+    params: [
+      { key: "rows", label: "Number of Rows", min: 1, max: 8, step: 1, default: 4 },
+      { key: "spacing", label: "Spacing (rotor diameters D)", min: 3, max: 12, step: 0.5, default: 6, format: v => v + "D" },
+      { key: "windAlign", label: "Wind alignment with rows (%)", min: 0, max: 100, step: 5, default: 100, format: v => v + "%" },
+      { key: "windSpeed", label: "Free-stream Wind (m/s)", min: 5, max: 15, step: 0.5, default: 9, format: v => v + " m/s" },
+      { key: "ratedPerTurbine", label: "Rated MW/turbine", min: 1, max: 8, step: 0.5, default: 2.5, format: v => v + " MW" },
+    ],
+    presets: [
+      { name: "✅ Optimal 8D Spacing", values: { rows: 4, spacing: 8, windAlign: 100, windSpeed: 9, ratedPerTurbine: 2.5 } },
+      { name: "⚠️ Tight 4D Spacing", values: { rows: 4, spacing: 4, windAlign: 100, windSpeed: 9, ratedPerTurbine: 2.5 } },
+      { name: "🌬️ Crosswind (90°)", values: { rows: 4, spacing: 6, windAlign: 0, windSpeed: 9, ratedPerTurbine: 2.5 } },
+      { name: "🦣 Mega farm 8 rows", values: { rows: 8, spacing: 6, windAlign: 100, windSpeed: 9, ratedPerTurbine: 3.5 } },
+    ],
+    learningSteps: [
+      { preset: "✅ Optimal 8D Spacing", text: "8 rotor diameters = ideal spacing. wake recover เกือบเต็มที่" },
+      { preset: "⚠️ Tight 4D Spacing", text: "4D spacing = ประหยัด land แต่ row หลังโดน wake หนัก loss ~25%" },
+      { preset: "🌬️ Crosswind (90°)", text: "ถ้าลมมาจากด้านข้าง (crosswind) — แทบไม่มี wake! ทุก turbine ได้ลม free-stream" },
+      { highlight: "spacing", text: "ลอง slide spacing 3-12D ดูความสัมพันธ์" },
+    ],
+    compute: (p) => {
+      // Wake model: each row downstream loses wake based on spacing
+      // Simplified Jensen wake: u_wake = u * (1 - 2a * (D / (D + 2k*x))^2) where k=0.075, a=1/3
+      const k = 0.075;
+      const a = 0.33;
+      const align = p.windAlign / 100;
+
+      // Row outputs (% of free-stream power for each row)
+      const rowOutputs = [];
+      for (let r = 0; r < p.rows; r++) {
+        // If perpendicular wind (align = 0), no wake
+        if (r === 0) {
+          rowOutputs.push(1.0);
+          continue;
+        }
+        // Distance to nearest upstream turbine in this wind direction
+        const xD = p.spacing; // diameters
+        const wakeReductionFull = 2 * a / Math.pow(1 + 2 * k * xD, 2);
+        // Accumulate effect from r upstream rows (simplified)
+        let cumDeficit = 0;
+        for (let upstream = 1; upstream <= r; upstream++) {
+          const x = p.spacing * upstream;
+          const def = 2 * a / Math.pow(1 + 2 * k * x, 2);
+          cumDeficit += def * 0.6; // partial superposition
+        }
+        // align factor: 100% align = full wake, 0% = no wake
+        const finalDeficit = cumDeficit * align;
+        const speedFactor = Math.max(0.5, 1 - finalDeficit);
+        const powerFactor = Math.pow(speedFactor, 3); // power ∝ v³
+        rowOutputs.push(powerFactor);
+      }
+
+      const turbinesPerRow = 5;
+      const totalTurbines = p.rows * turbinesPerRow;
+      const ratedTotal = totalTurbines * p.ratedPerTurbine;
+      const actualMW = rowOutputs.reduce((sum, f) => sum + f * turbinesPerRow * p.ratedPerTurbine * Math.pow(Math.min(1, p.windSpeed/12), 3), 0);
+      const idealMW = totalTurbines * p.ratedPerTurbine * Math.pow(Math.min(1, p.windSpeed/12), 3);
+      const wakeLossPct = ((idealMW - actualMW) / Math.max(0.1, idealMW)) * 100;
+
+      return {
+        kpis: [
+          { label: "Total Output", value: actualMW.toFixed(1), unit: "MW", sub: `of ${idealMW.toFixed(1)} MW ideal` },
+          { label: "Wake Loss", value: wakeLossPct.toFixed(1), unit: "%", sub: wakeLossPct < 5 ? "Excellent" : wakeLossPct < 10 ? "Good" : wakeLossPct < 20 ? "Watch" : "⚠ High" },
+          { label: "Row 1 vs Row N", value: ((1 - rowOutputs[rowOutputs.length-1]) * 100).toFixed(0) + "%", unit: "drop", sub: `Row 1: 100% → Row ${p.rows}: ${(rowOutputs[rowOutputs.length-1]*100).toFixed(0)}%` },
+          { label: "Capacity Factor Hit", value: "−" + wakeLossPct.toFixed(0), unit: "%", sub: "vs single turbine" },
+        ],
+        chartType: "bar",
+        chartData: {
+          labels: rowOutputs.map((_, i) => `Row ${i + 1}`),
+          datasets: [{
+            label: "Output (% of free-stream)",
+            data: rowOutputs.map(f => +(f * 100).toFixed(1)),
+            backgroundColor: rowOutputs.map(f => f > 0.85 ? "#22c55e" : f > 0.7 ? "#f59e0b" : "#ef4444"),
+          }]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, min: 0, max: 105, title: { display: true, text: "Power (% of upstream)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `${p.rows} rows × ${turbinesPerRow} turbines @ ${p.spacing}D spacing. ` +
+          `Wake loss = <strong>${wakeLossPct.toFixed(1)}%</strong>. ` +
+          `${p.windAlign === 0 ? "Crosswind = ทุก row ได้ลม free-stream เท่ากัน!" : ""} ` +
+          `Rule of thumb: <strong>8-10D in dominant wind direction</strong>, <strong>4-5D crosswind</strong> เป็น industry best practice`
+      };
+    }
+  });
+
+  // SIM-W-3: Capacity Factor Estimator
+  REM.createSim(document.getElementById("sim-w-3"), {
+    id: "SIM-W-3",
+    title: "Capacity Factor Estimator (Weibull-based)",
+    params: [
+      { key: "mean", label: "Mean Wind Speed (m/s)", min: 4, max: 12, step: 0.1, default: 7.5, format: v => v + " m/s" },
+      { key: "k", label: "Weibull k (shape)", min: 1.5, max: 3.5, step: 0.1, default: 2.0, format: v => v.toFixed(1) },
+      { key: "hub", label: "Hub Height (m)", min: 60, max: 180, step: 10, default: 100, format: v => v + " m" },
+      { key: "ref", label: "Ref. height for wind (m)", min: 10, max: 100, step: 5, default: 30, format: v => v + " m" },
+      { key: "alpha", label: "Wind shear coefficient α", min: 0.05, max: 0.4, step: 0.01, default: 0.16, format: v => v.toFixed(2) },
+      { key: "rated", label: "Rated Power (MW)", min: 1, max: 8, step: 0.25, default: 2.5, format: v => v + " MW" },
+    ],
+    presets: [
+      { name: "🏔️ Excellent Site (Korat ridge)", values: { mean: 8.5, k: 2.2, hub: 130, ref: 80, alpha: 0.14, rated: 3 } },
+      { name: "🌊 Coastal Thailand", values: { mean: 6.5, k: 1.9, hub: 100, ref: 50, alpha: 0.12, rated: 2.5 } },
+      { name: "🌳 Marginal Inland", values: { mean: 5.5, k: 1.8, hub: 100, ref: 30, alpha: 0.20, rated: 2 } },
+      { name: "🌊 Offshore (typical)", values: { mean: 9.5, k: 2.5, hub: 120, ref: 80, alpha: 0.10, rated: 5 } },
+    ],
+    learningSteps: [
+      { preset: "🌳 Marginal Inland", text: "Marginal inland site mean 5.5 m/s — CF น้อย project อาจไม่คุ้ม" },
+      { preset: "🌊 Coastal Thailand", text: "Coastal TH 6.5 m/s — CF เพิ่มขึ้น" },
+      { preset: "🏔️ Excellent Site (Korat ridge)", text: "Excellent ridge 8.5 m/s — CF กระโดดขึ้นอีก" },
+      { preset: "🌊 Offshore (typical)", text: "Offshore 9.5 m/s — CF สูงสุด 40-50% ใน region นี้" },
+      { highlight: "hub", text: "Hub height: ลม hub สูง = ลมแรงกว่า. Wind shear formula: V₂ = V₁ × (h₂/h₁)^α" },
+    ],
+    compute: (p) => {
+      // Adjust wind to hub height
+      const meanAdj = p.mean * Math.pow(p.hub / p.ref, p.alpha);
+      // Weibull scale c from mean: c = mean / Γ(1 + 1/k); approximation
+      // Use approximation: c ≈ mean / 0.886 for k=2 (Rayleigh)
+      const gamma = function(k) {
+        // Gamma(1 + 1/k) approximation
+        if (k === 2.0) return 0.886;
+        // simple approximation
+        return 1 - 0.5/k + 0.083/(k*k);
+      };
+      const c = meanAdj / gamma(p.k);
+
+      // Discretize wind speed bins
+      const bins = Array.from({length: 30}, (_, i) => i + 0.5);
+      const pdf = bins.map(v => {
+        const x = v / c;
+        return (p.k / c) * Math.pow(x, p.k - 1) * Math.exp(-Math.pow(x, p.k));
+      });
+      // Normalize
+      const sumPdf = pdf.reduce((a, b) => a + b, 0);
+      const pdfN = pdf.map(v => v / sumPdf);
+
+      // Power for each bin (using simple curve)
+      const pCurve = bins.map(v => REM.windPowerCurve(v, p.rated * 1000));
+      // Expected power = sum(p(v) * P(v))
+      const expected = bins.reduce((sum, _, i) => sum + pdfN[i] * pCurve[i], 0);
+      const cf = (expected / (p.rated * 1000)) * 100;
+      const aep = (p.rated * 1000) * 8760 * (cf / 100); // kWh/year
+      const aepGWh = aep / 1e6;
+
+      return {
+        kpis: [
+          { label: "Wind @ Hub", value: meanAdj.toFixed(2), unit: "m/s", sub: `${p.mean} m/s @ ${p.ref}m` },
+          { label: "Capacity Factor", value: cf.toFixed(1), unit: "%", sub: cf > 40 ? "✓ Excellent" : cf > 30 ? "Good" : cf > 20 ? "Moderate" : "Marginal" },
+          { label: "Annual Energy", value: aepGWh.toFixed(2), unit: "GWh", sub: "per turbine" },
+          { label: "Equivalent Hours", value: (cf * 8760 / 100).toFixed(0), unit: "hrs", sub: "@ rated" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: bins.map(b => b.toFixed(0)),
+          datasets: [
+            { label: "Wind Distribution (×10)", data: pdfN.map(v => +(v * 1000).toFixed(2)), borderColor: "#06b6d4", backgroundColor: "rgba(6,182,212,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 1, yAxisID: "y" },
+            { label: "Turbine Power Curve (kW)", data: pCurve.map(v => +v.toFixed(0)), borderColor: "#22c55e", borderWidth: 2, pointRadius: 0, fill: false, yAxisID: "y2" },
+          ]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Wind Speed (m/s)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#06b6d4" }, title: { display: true, text: "Probability ×1000", color: "#06b6d4" }, position: "left" },
+            y2: { ticks: { color: "#22c55e" }, title: { display: true, text: "Power (kW)", color: "#22c55e" }, position: "right", grid: { drawOnChartArea: false } },
+          }
+        },
+        insight: `Site mean ${p.mean} m/s → ${meanAdj.toFixed(2)} m/s at hub (${p.hub}m) · ` +
+          `CF = <strong>${cf.toFixed(1)}%</strong> · AEP ${aepGWh.toFixed(2)} GWh/turbine/yr. ` +
+          `<strong>Rule of thumb:</strong> CF เพิ่ม 1% → LCOE ลด ~2-3%. ` +
+          `${cf > 40 ? "World-class site!" : cf > 30 ? "Bankable" : "ต้อง subsidy/PPA premium ถึงคุ้ม"}`
+      };
+    }
+  });
+</script>
+</body>
+</html>

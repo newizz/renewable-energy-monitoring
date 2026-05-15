@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BESS Monitoring · RE-Monitor Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body class="theme-bess">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html">หน้าหลัก</a>
+    <a href="solar-farm.html">Solar Farm</a>
+    <a href="solar-roof.html">Solar Roof</a>
+    <a href="wind-farm.html">Wind Farm</a>
+    <a href="bess.html" class="active">BESS</a>
+    <a href="grid-management.html">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Module 4 · Intermediate Track</span>
+    <h1>🔋 Battery Energy Storage System (BESS)</h1>
+    <p>เรียนรู้การ monitor BESS ที่กำลังเป็น "ตัวเปลี่ยนเกม" ของวงการพลังงานหมุนเวียน —
+      SOC, DoD, C-rate, BMS, Thermal Management และ Degradation tracking
+      ที่ control room operator ต้องเข้าใจเพื่อยืดอายุแบตเตอรี่</p>
+  </section>
+
+  <!-- SECTION 1 - CONCEPT -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">1</span> Concept: BESS ทำงานอย่างไร และทำไมสำคัญ</h2>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🎯 Use Cases ของ BESS ในระบบไฟฟ้า</h3>
+        <ul style="color: var(--text-2)">
+          <li><strong>Peak Shaving:</strong> ชาร์จกลางคืน → จ่ายช่วง peak (ลดค่า demand charge)</li>
+          <li><strong>Time-of-Use Arbitrage:</strong> ซื้อราคาถูก ขายราคาแพง</li>
+          <li><strong>Frequency Regulation:</strong> ตอบสนองเร็วในวินาที ช่วย stabilize grid</li>
+          <li><strong>Solar Smoothing:</strong> ลด ramp rate จากเมฆมาบัง</li>
+          <li><strong>Backup / Islanding:</strong> ทำงานเป็น UPS เมื่อ grid ดับ</li>
+          <li><strong>Renewable Firming:</strong> เปลี่ยน solar/wind เป็น "dispatchable"</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="analogy">
+          <div class="ico">🪣</div>
+          <h4>Analogy: ถังเก็บน้ำของหมู่บ้าน</h4>
+          <p style="margin: 8px 0 0; color: var(--text-2)">
+            <strong>SOC (State of Charge)</strong> = ระดับน้ำในถัง (% เต็ม)<br>
+            <strong>Capacity (kWh)</strong> = ขนาดถัง<br>
+            <strong>Power (kW/MW)</strong> = ขนาดท่อจ่ายน้ำ<br>
+            <strong>C-rate</strong> = อัตราเปิดท่อเทียบกับขนาดถัง<br>
+            <strong>SOH (State of Health)</strong> = ความใหม่ของถัง (ใหม่ = เก็บน้ำได้เต็ม, เก่า = เก็บได้น้อยลงเพราะมีรอยรั่ว)
+            <br><br>
+            <strong>กฎสำคัญ:</strong> อย่าใช้หมด (DoD 100%) และอย่าเติมเต็ม (SOC 100%) บ่อย — เหมือนใช้รถยนต์ที่เร่งสุดเบรกสุดทุกวัน ระยะยาวเครื่องเสื่อมไว
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <strong>💡 ทำไมต้อง 20–80% SOC window?</strong>
+      จาก battery research — การชาร์จเกิน 80% หรือ discharge ต่ำกว่า 20% สร้าง stress บน Li-ion cell มากกว่าเดิมหลายเท่า
+      Operating ใน "sweet spot" ช่วยยืดอายุได้ <strong>2–3 เท่า</strong> ของ rating
+    </div>
+  </section>
+
+  <!-- SECTION 2 - LIVE DATA -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">2</span> Live BESS Dashboard</h2>
+      <span class="lead"><span class="live-dot"></span>SIMULATED · 20 MW / 40 MWh · LFP</span>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi">
+        <div class="label">🔋 SOC</div>
+        <div class="value" id="kpi-soc">50<span class="unit">%</span></div>
+        <div class="delta" id="kpi-soc-delta">→ Idle</div>
+      </div>
+      <div class="kpi">
+        <div class="label">⚡ Power</div>
+        <div class="value" id="kpi-power">0<span class="unit">MW</span></div>
+        <div class="delta" id="kpi-power-mode">Standby</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🌡️ Cell Temp (avg)</div>
+        <div class="value" id="kpi-temp">25<span class="unit">°C</span></div>
+        <div class="delta" id="kpi-temp-status">Optimal 15–35°C</div>
+      </div>
+      <div class="kpi">
+        <div class="label">💚 SOH</div>
+        <div class="value" id="kpi-soh">97.5<span class="unit">%</span></div>
+        <div class="delta" id="kpi-soh-status">Year 1 of 15</div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top: 18px;">
+      <div class="card">
+        <h3>📈 SOC Daily Cycle (24h)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          Pattern ปกติ: <strong>ชาร์จกลางวัน</strong> (จาก solar surplus) →
+          <strong>discharge เย็น/ค่ำ</strong> (peak hours) · เส้นแสดง SOC ตามเวลา
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-soc"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>🌡️ Thermal Map — Cell Temperature ของ 8 modules</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          เซลล์ภายใน rack ต้องมี temp ใกล้กัน ห่างกัน &gt; 5°C → HVAC issue หรือ cell anomaly
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-thermal"></canvas></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: SOC vs SOH ต่างกันอย่างไร?</summary>
+      <p style="color: var(--text-2)">
+        <strong>SOC (State of Charge):</strong> ระดับพลังงานที่มีอยู่ในแบตเตอรี่ "ตอนนี้"
+        เทียบกับ current capacity (เปลี่ยนทุกวินาที)<br>
+        <strong>SOH (State of Health):</strong> ความสามารถ "สูงสุด" ที่แบตเตอรี่จะเก็บได้
+        เทียบกับ rated capacity ตอนใหม่ (ลดลงช้า ๆ ตามอายุ)
+      </p>
+      <p style="color: var(--text-2)">
+        Industry observation: BMS estimates ของ SOH มักผิดได้ถึง <strong>±8%</strong>
+        เพราะออกแบบเพื่อ safety/operation ไม่ใช่ analytics ทำให้ utility-scale BESS
+        นิยมใช้ third-party analytics ทับ BMS อีกชั้นหนึ่ง
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 3 - BESS HIERARCHY -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">3</span> BMS Hierarchy &amp; Container Layout</h2>
+      <span class="lead">คลิกที่ component เพื่อดูรายละเอียด</span>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1000 460" xmlns="http://www.w3.org/2000/svg">
+        <!-- Cell level -->
+        <g class="hotspot" data-key="cell">
+          <rect x="40" y="40" width="60" height="120" fill="#15803d" stroke="#22c55e" stroke-width="2" rx="6"/>
+          <rect x="55" y="30" width="10" height="14" fill="#22c55e"/>
+          <rect x="75" y="30" width="10" height="14" fill="#22c55e"/>
+          <text x="70" y="105" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">CELL</text>
+          <text x="70" y="125" text-anchor="middle" fill="#bbf7d0" font-size="9">3.2V LFP</text>
+          <text x="70" y="180" text-anchor="middle" fill="#86efac" font-size="11">1. Cell</text>
+          <text x="70" y="195" text-anchor="middle" fill="#9ca3af" font-size="9">~280 Ah</text>
+        </g>
+
+        <text x="125" y="105" fill="#86efac" font-size="20">→</text>
+
+        <!-- Module -->
+        <g class="hotspot" data-key="module">
+          <rect x="150" y="50" width="100" height="100" fill="#1f2937" stroke="#22c55e" stroke-width="2" rx="6"/>
+          <g>
+            <rect x="155" y="58" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="173" y="58" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="191" y="58" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="209" y="58" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="227" y="58" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="155" y="100" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="173" y="100" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="191" y="100" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="209" y="100" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+            <rect x="227" y="100" width="14" height="35" fill="#22c55e" opacity="0.6"/>
+          </g>
+          <text x="200" y="180" text-anchor="middle" fill="#86efac" font-size="11">2. Module</text>
+          <text x="200" y="195" text-anchor="middle" fill="#9ca3af" font-size="9">~16 cells</text>
+        </g>
+
+        <text x="275" y="105" fill="#86efac" font-size="20">→</text>
+
+        <!-- Rack -->
+        <g class="hotspot" data-key="rack">
+          <rect x="300" y="30" width="80" height="140" fill="#0f172a" stroke="#22c55e" stroke-width="2" rx="6"/>
+          <g>
+            <rect x="305" y="40" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="58" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="76" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="94" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="112" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="130" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="305" y="148" width="70" height="14" fill="#1f2937" stroke="#22c55e" stroke-width="0.5"/>
+          </g>
+          <text x="340" y="180" text-anchor="middle" fill="#86efac" font-size="11">3. Rack</text>
+          <text x="340" y="195" text-anchor="middle" fill="#9ca3af" font-size="9">~12 modules</text>
+        </g>
+
+        <text x="395" y="105" fill="#86efac" font-size="20">→</text>
+
+        <!-- Container -->
+        <g class="hotspot" data-key="container">
+          <rect x="420" y="20" width="180" height="160" fill="#1e293b" stroke="#22c55e" stroke-width="2.5" rx="8"/>
+          <g>
+            <rect x="430" y="30" width="35" height="140" fill="#0f172a" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="470" y="30" width="35" height="140" fill="#0f172a" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="510" y="30" width="35" height="140" fill="#0f172a" stroke="#22c55e" stroke-width="0.5"/>
+            <rect x="550" y="30" width="35" height="140" fill="#0f172a" stroke="#22c55e" stroke-width="0.5"/>
+          </g>
+          <!-- HVAC unit -->
+          <g class="hotspot" data-key="hvac">
+            <rect x="595" y="35" width="20" height="30" fill="#06b6d4" stroke="#22d3ee"/>
+            <text x="605" y="80" text-anchor="middle" fill="#67e8f9" font-size="9">HVAC</text>
+          </g>
+          <text x="510" y="195" text-anchor="middle" fill="#86efac" font-size="11">4. Container</text>
+          <text x="510" y="210" text-anchor="middle" fill="#9ca3af" font-size="9">~16 racks · ~5 MWh</text>
+        </g>
+
+        <!-- PCS -->
+        <g class="hotspot" data-key="pcs">
+          <rect x="650" y="50" width="100" height="100" fill="#1f2937" stroke="#f59e0b" stroke-width="2" rx="4"/>
+          <text x="700" y="90" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">PCS</text>
+          <text x="700" y="108" text-anchor="middle" fill="#fcd34d" font-size="10">Bi-direct</text>
+          <text x="700" y="122" text-anchor="middle" fill="#fcd34d" font-size="10">Converter</text>
+          <text x="700" y="180" text-anchor="middle" fill="#fbbf24" font-size="11">PCS</text>
+          <text x="700" y="195" text-anchor="middle" fill="#9ca3af" font-size="9">DC ⇄ AC</text>
+        </g>
+
+        <line x1="600" y1="100" x2="650" y2="100" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- TX -->
+        <g class="hotspot" data-key="tx">
+          <circle cx="800" cy="90" r="16" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <circle cx="800" cy="110" r="16" fill="none" stroke="#22c55e" stroke-width="2"/>
+          <text x="800" y="180" text-anchor="middle" fill="#86efac" font-size="11">TX</text>
+        </g>
+
+        <line x1="750" y1="100" x2="780" y2="100" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+        <line x1="820" y1="100" x2="880" y2="100" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- Grid -->
+        <g class="hotspot" data-key="grid">
+          <g stroke="#a78bfa" stroke-width="2.5" fill="none">
+            <path d="M 900 70 L 900 130"/>
+            <path d="M 920 70 L 920 130"/>
+            <path d="M 940 70 L 940 130"/>
+          </g>
+          <text x="920" y="180" text-anchor="middle" fill="#a78bfa" font-size="11">Grid</text>
+        </g>
+
+        <!-- BMS layers indicator -->
+        <g opacity="0.6">
+          <rect x="20" y="240" width="980" height="180" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 3" rx="8"/>
+          <text x="500" y="265" text-anchor="middle" fill="#a78bfa" font-size="13" font-weight="600">
+            BMS — Battery Management System (3 layers)
+          </text>
+        </g>
+
+        <!-- BMS layers -->
+        <g class="hotspot" data-key="bms-cell">
+          <rect x="60" y="290" width="220" height="100" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5" rx="6"/>
+          <text x="170" y="320" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">Cell BMS (CMU)</text>
+          <text x="170" y="345" text-anchor="middle" fill="#a8b0c5" font-size="11">วัด: cell voltage, temp</text>
+          <text x="170" y="362" text-anchor="middle" fill="#a8b0c5" font-size="11">ทำ: balancing</text>
+          <text x="170" y="379" text-anchor="middle" fill="#a8b0c5" font-size="11">1 ต่อ ~16 cells</text>
+        </g>
+
+        <g class="hotspot" data-key="bms-mod">
+          <rect x="320" y="290" width="220" height="100" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5" rx="6"/>
+          <text x="430" y="320" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">Module BMS (BMU)</text>
+          <text x="430" y="345" text-anchor="middle" fill="#a8b0c5" font-size="11">รวมข้อมูล CMU</text>
+          <text x="430" y="362" text-anchor="middle" fill="#a8b0c5" font-size="11">SOC estimation</text>
+          <text x="430" y="379" text-anchor="middle" fill="#a8b0c5" font-size="11">Module-level alarms</text>
+        </g>
+
+        <g class="hotspot" data-key="bms-sys">
+          <rect x="580" y="290" width="380" height="100" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5" rx="6"/>
+          <text x="770" y="320" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">System BMS / EMS</text>
+          <text x="770" y="345" text-anchor="middle" fill="#a8b0c5" font-size="11">Dispatch logic (charge/discharge schedule)</text>
+          <text x="770" y="362" text-anchor="middle" fill="#a8b0c5" font-size="11">Communicate ขึ้น SCADA, PCS, Grid</text>
+          <text x="770" y="379" text-anchor="middle" fill="#a8b0c5" font-size="11">Safety interlocks, fire suppression integration</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="hotspot-info" id="hotspot-info">
+      👆 คลิกที่ component / layer เพื่อดูรายละเอียด
+    </div>
+  </section>
+
+  <!-- SECTION 4 - FAULT SIMULATOR -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">4</span> BESS Fault Simulator</h2>
+    </div>
+
+    <div class="card">
+      <p style="color: var(--text-2)">
+        BESS มี fault patterns ที่ <strong>safety-critical</strong> มาก operator ต้องจำให้ได้
+      </p>
+
+      <div class="btn-group" style="margin: 16px 0;">
+        <button class="btn" onclick="bScenario('normal')">✅ Normal</button>
+        <button class="btn warn" onclick="bScenario('imbalance')">⚖️ Cell Imbalance</button>
+        <button class="btn warn" onclick="bScenario('hvac')">🌡️ HVAC Failure</button>
+        <button class="btn danger" onclick="bScenario('thermal')">🔥 Thermal Runaway Warning</button>
+        <button class="btn warn" onclick="bScenario('soh')">📉 Accelerated Degradation</button>
+        <button class="btn danger" onclick="bScenario('pcs')">⚠️ PCS Trip</button>
+        <button class="btn danger" onclick="bScenario('isolation')">🚨 Insulation Fault</button>
+      </div>
+
+      <div id="bess-readout" class="hotspot-info" style="border-left-color: var(--warn);">
+        เลือก scenario เพื่อดู symptom
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Thermal Runaway — สิ่งที่กลัวที่สุดของ BESS</summary>
+      <p style="color: var(--text-2)">
+        Thermal Runaway คือเหตุการณ์ที่ Li-ion cell เกิด <strong>self-heating chain reaction</strong>
+        ทำให้อุณหภูมิพุ่ง 100–200°C ในไม่กี่นาที จนติดไฟและลามไปยัง cell ข้าง ๆ
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Warning signs ที่ operator ต้องจับให้ได้:</strong>
+      </p>
+      <ul style="color: var(--text-2)">
+        <li>Temp rise rate &gt; 1°C/min (โดยไม่มีโหลด)</li>
+        <li>Voltage drop ผิดปกติของ cell หนึ่ง</li>
+        <li>Off-gas detection (CO, H₂, VOC)</li>
+        <li>Pressure rise ภายใน container</li>
+      </ul>
+      <p style="color: var(--text-2)">
+        <strong>LFP vs NMC:</strong> LFP มี thermal runaway temp สูงกว่า (~270°C vs ~150°C ของ NMC)
+        ทำให้ LFP "ปลอดภัยกว่า" สำหรับ stationary storage — เป็นเหตุผลที่ utility-scale BESS
+        เกือบทั้งหมดในปัจจุบันใช้ LFP
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 5 - KEY METRICS -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">5</span> BESS Key Metrics ที่ต้องรู้</h2>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>📐 C-Rate Examples</h3>
+        <table class="data">
+          <thead><tr><th>C-rate</th><th>หมายถึง</th><th>Use case</th></tr></thead>
+          <tbody>
+            <tr><td><strong>0.25C</strong></td><td>4 ชั่วโมง charge/discharge</td><td>Energy time-shifting</td></tr>
+            <tr><td><strong>0.5C</strong></td><td>2 ชั่วโมง</td><td>Peak shaving (typical)</td></tr>
+            <tr><td><strong>1C</strong></td><td>1 ชั่วโมง</td><td>Solar smoothing</td></tr>
+            <tr><td><strong>2C+</strong></td><td>30 นาที</td><td>Frequency regulation (fast)</td></tr>
+          </tbody>
+        </table>
+        <div class="tip">
+          <strong>BESS spec:</strong> 20 MW / 40 MWh = 0.5C (2-hour duration)<br>
+          ยิ่ง C-rate สูง → ยิ่ง degrade เร็ว → จำเป็นต้อง over-size
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🎯 Common KPIs</h3>
+        <table class="data">
+          <thead><tr><th>KPI</th><th>Formula</th><th>Target</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Round-trip Efficiency</strong></td><td>E_out / E_in</td><td>&gt; 85%</td></tr>
+            <tr><td><strong>SOH</strong></td><td>Current Q / Initial Q</td><td>&gt; 80% (EOL)</td></tr>
+            <tr><td><strong>Availability</strong></td><td>Uptime / Total time</td><td>&gt; 97%</td></tr>
+            <tr><td><strong>Cycle Count</strong></td><td>Σ Equivalent full cycles</td><td>&lt; rated cycles</td></tr>
+            <tr><td><strong>DoD avg</strong></td><td>Discharge depth average</td><td>&lt; 80% (extend life)</td></tr>
+            <tr><td><strong>Cell ΔV</strong></td><td>V_max - V_min ในชุด</td><td>&lt; 50 mV</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6 - SIMULATORS -->
+  <section class="section" id="sims">
+    <div class="section-header">
+      <h2><span class="num">6</span> 🧪 Interactive Simulators</h2>
+      <span class="lead">4 simulators · เล่นกับ battery economics &amp; life</span>
+    </div>
+
+    <p style="color: var(--text-2)">
+      BESS มีอะไรให้เล่นเยอะที่สุดในหลักสูตร! ลองดูว่า C-rate, DoD, SOC window, temperature
+      ทำให้ life cycle และ ROI ต่างกันอย่างไร
+    </p>
+
+    <div id="sim-b-1"></div>
+    <div id="sim-b-2"></div>
+    <div id="sim-b-3"></div>
+    <div id="sim-b-4"></div>
+  </section>
+
+  <!-- SECTION 7 - QUIZ -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">7</span> Knowledge Check</h2>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <h4>5 คำถาม</h4>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">1. BESS spec: 20 MW / 80 MWh — C-rate ของระบบนี้คือเท่าใด?</div>
+        <div class="options">
+          <button class="opt">1C (1 ชั่วโมง)</button>
+          <button class="opt">0.25C (4 ชั่วโมง)</button>
+          <button class="opt">4C (15 นาที)</button>
+          <button class="opt">0.5C (2 ชั่วโมง)</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: 0.25C</strong> — C-rate = Power / Energy = 20/80 = 0.25 →
+          ระบบสามารถ discharge เต็มที่ได้ 4 ชั่วโมง — เหมาะกับ energy arbitrage
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">2. คุณเห็น cell voltage spread (ΔV) เพิ่มจาก 20 mV เป็น 75 mV ภายใน 1 เดือน
+          น่าจะเกิดอะไร?</div>
+        <div class="options">
+          <button class="opt">ปกติ ไม่ต้องสนใจ</button>
+          <button class="opt">Sensor ผิด</button>
+          <button class="opt">Cell imbalance — อาจจะมีบาง cell เสื่อมเร็วกว่าเพื่อน, ต้องทำ cell balancing</button>
+          <button class="opt">SOC ผิด ต้อง reset BMS</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Cell imbalance</strong> — ΔV &gt; 50 mV เป็นสัญญาณว่าบางเซลล์เริ่ม
+          degrade หรือมี internal short — ต้องเพิ่ม balancing time หรือ replace
+        </div>
+      </div>
+
+      <div class="q" data-answer="3">
+        <div class="q-text">3. Cell temp ของ module 3 = 47°C, อีก 11 modules = 28°C เฉลี่ย
+          ในขณะที่ idle (ไม่ได้ทำงาน) — สิ่งใดน่าจะเป็นปัญหา?</div>
+        <div class="options">
+          <button class="opt">ปกติ HVAC ยังไม่ทำงาน</button>
+          <button class="opt">Sensor ผิด</button>
+          <button class="opt">Module 3 อยู่ใกล้แดด</button>
+          <button class="opt">⚠️ Possible internal cell short → thermal runaway risk — ต้อง isolate ทันที!</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: SAFETY-CRITICAL!</strong> — Temp anomaly ขณะ idle (ไม่มีโหลด)
+          เป็นสัญญาณ self-heating ที่อันตรายมาก — protocol: isolate module, alert fire team,
+          monitor off-gas sensors
+        </div>
+      </div>
+
+      <div class="q" data-answer="0">
+        <div class="q-text">4. ทำไม operator ส่วนใหญ่ตั้ง SOC window ไว้ที่ 20-80% แทนที่จะใช้ 0-100%?</div>
+        <div class="options">
+          <button class="opt">ยืดอายุแบตเตอรี่ 2-3 เท่า (degradation outside this window สูง)</button>
+          <button class="opt">เพราะ BMS ไม่อนุญาต</button>
+          <button class="opt">เพราะ sensor วัดไม่ได้</button>
+          <button class="opt">เพราะ grid code กำหนด</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Degradation</strong> — Li-ion cell degrade เร็วมากที่ SOC extremes
+          การจำกัด operating window แลกระยะใช้งานสั้นลง 60% กับอายุยืน 2-3 เท่า → ROI ดีกว่า
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">5. PCS trip เกิดขึ้นทำให้ BESS หยุดทำงาน — ผลกระทบทันทีคืออะไร?</div>
+        <div class="options">
+          <button class="opt">แบตเตอรี่จะ self-discharge หมดทันที</button>
+          <button class="opt">Cell จะระเบิด</button>
+          <button class="opt">BESS หยุด charge/discharge — แต่ battery ไม่ได้เสีย, ระบบ safe ใน idle mode</button>
+          <button class="opt">ต้อง replace ทั้ง container</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: ไม่อันตราย, ระบบเข้า safe state</strong> — PCS trip ทำให้ DC bus
+          ถูก isolate จาก battery ผ่าน contactor — battery ยังอยู่ใน idle SOC ปลอดภัย
+          แต่จะไม่สามารถจ่ายไฟได้จนกว่าจะ reset PCS
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="module-footer">
+    <a href="wind-farm.html" class="btn secondary">← Wind Farm</a>
+    <a href="grid-management.html" class="btn">Module 5: Grid &amp; SCADA →</a>
+  </div>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+  const hotspotData = {
+    cell: { title: "🔋 Battery Cell", body: "Smallest unit. LFP cell typical: 3.2V nominal, 280 Ah, ~900 g. ส่วนใหญ่เป็น prismatic หรือ cylindrical 21700/4680" },
+    module: { title: "📦 Module", body: "16 cells ต่ออนุกรม → ~51V, 280 Ah = ~14 kWh. มี cell-level fuse, temp sensor ทุก cell, gas vent" },
+    rack: { title: "🗄️ Rack", body: "10-15 modules ต่ออนุกรม → ~700V DC, ~150 kWh. มี master switch, fuse box, BMU" },
+    container: { title: "📦 Container (20'/40' ISO)", body: "16-32 racks ใน enclosure มี HVAC, fire suppression (aerosol/water mist), off-gas detection, structural ratings" },
+    hvac: { title: "❄️ HVAC System", body: "รักษา temp 15-35°C สำหรับ LFP. กำลังประมาณ 5-10% ของ rated power (parasitic load). ต้อง redundant!" },
+    pcs: { title: "⚡ Power Conversion System (PCS)", body: "Bi-directional inverter — แปลง DC ⇄ AC. ขนาด match กับ AC capacity ของ BESS. มี grid-forming หรือ grid-following modes" },
+    tx: { title: "🔄 Step-Up Transformer", body: "ยกแรงดันจาก PCS (0.4-0.69 kV) ขึ้นเป็น MV ก่อนเชื่อม grid" },
+    grid: { title: "⚡ Grid Connection", body: "ผ่าน PCC ตาม grid code ของหน่วยงานนั้น (PEA/EGAT). ต้อง comply กับ frequency response, voltage support, fault ride-through" },
+    "bms-cell": { title: "🔬 Cell Monitoring Unit (CMU)", body: "Hardware ที่วัด V, T ทุก cell แบบ real-time. ทำ passive/active balancing เพื่อให้ cell ในชุดเดียวกันมี SOC ใกล้กัน" },
+    "bms-mod": { title: "📊 Module BMS (BMU)", body: "รวมข้อมูลจาก CMUs, คำนวณ SOC/SOH ระดับ module, monitor insulation, contactor control" },
+    "bms-sys": { title: "🧠 System BMS / EMS", body: "ระดับสมองของ BESS ทั้งหมด — รับคำสั่ง dispatch จาก operator/grid, ตัดสินใจ schedule charge/discharge, ติดต่อ SCADA และ market system" }
+  };
+  REM.bindHotspots(document.querySelector(".diagram"), document.getElementById("hotspot-info"), hotspotData);
+
+  REM.whenChartReady(() => {
+    const dft = REM.chartDefaults();
+    const labels = REM.hoursLabels(0, 24);
+    const soc = REM.bessSOCCycle(24, 35);
+
+    window.chartSOC = new Chart(document.getElementById("chart-soc"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [{
+          label: "SOC (%)",
+          data: soc,
+          borderColor: "#22c55e",
+          backgroundColor: "rgba(34,197,94,0.18)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          borderWidth: 2.5
+        }, {
+          label: "Upper Limit (80%)",
+          data: labels.map(() => 80),
+          borderColor: "rgba(245,158,11,0.5)",
+          borderWidth: 1,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false
+        }, {
+          label: "Lower Limit (20%)",
+          data: labels.map(() => 20),
+          borderColor: "rgba(245,158,11,0.5)",
+          borderWidth: 1,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false
+        }]
+      },
+      options: {
+        ...dft,
+        scales: { x: dft.scales.x, y: { ...dft.scales.y, min: 0, max: 100 } }
+      }
+    });
+
+    // Thermal heatmap-style bar chart
+    const mods = ["M1","M2","M3","M4","M5","M6","M7","M8"];
+    const temps = [27, 26.5, 27.5, 26, 28, 27, 26.5, 27.2];
+    window.chartThermal = new Chart(document.getElementById("chart-thermal"), {
+      type: "bar",
+      data: {
+        labels: mods,
+        datasets: [{
+          label: "Cell Temp (°C)",
+          data: temps,
+          backgroundColor: temps.map(t => t > 40 ? "#ef4444" : t > 35 ? "#f59e0b" : t > 30 ? "#facc15" : "#22c55e"),
+          borderColor: "#15803d",
+          borderWidth: 1
+        }]
+      },
+      options: {
+        ...dft,
+        scales: { x: dft.scales.x, y: { ...dft.scales.y, min: 15, max: 50 } }
+      }
+    });
+
+    // Live KPIs
+    let cSOC = 35;
+    let cycleHour = 0;
+    const update = () => {
+      cycleHour = (cycleHour + 1) % 24;
+      const h = cycleHour;
+      let mode = "Idle";
+      let powerMW = 0;
+      if (h >= 9 && h < 15) { mode = "Charging"; powerMW = -15; cSOC += 1.2; }
+      else if (h >= 18 && h < 22) { mode = "Discharging"; powerMW = 16; cSOC -= 1.5; }
+      else { powerMW = 0; }
+      cSOC = Math.max(15, Math.min(85, cSOC));
+      const temp = 22 + (Math.abs(powerMW) / 20) * 8 + Math.random() * 2;
+
+      document.getElementById("kpi-soc").innerHTML = REM.fmt(cSOC, 1) + '<span class="unit">%</span>';
+      document.getElementById("kpi-soc-delta").innerHTML =
+        mode === "Charging" ? '<span style="color:var(--ok)">▲ Charging</span>' :
+        mode === "Discharging" ? '<span style="color:var(--warn)">▼ Discharging</span>' : '→ Idle';
+      document.getElementById("kpi-power").innerHTML =
+        (powerMW > 0 ? "+" : "") + REM.fmt(powerMW, 1) + '<span class="unit">MW</span>';
+      document.getElementById("kpi-power-mode").textContent = mode;
+      document.getElementById("kpi-temp").innerHTML = REM.fmt(temp, 1) + '<span class="unit">°C</span>';
+      const ts = document.getElementById("kpi-temp-status");
+      ts.className = "delta " + (temp > 40 ? "down" : "flat");
+      ts.textContent = temp > 40 ? "⚠ Hot" : "Optimal 15–35°C";
+    };
+    update();
+    REM.liveTick(update, 2000);
+  });
+
+  const bs = {
+    normal: "<strong>Normal:</strong> SOC 35% · Charging from solar · All cells balanced (ΔV 18mV) · HVAC ON · Temp 27°C",
+    imbalance: "<strong>⚖️ Cell Imbalance:</strong> ΔV = 78mV (target &lt;50mV) · เซลล์ที่อ่อนสุดต่ำกว่าเฉลี่ย 60mV · " +
+               "<strong>Cause:</strong> Cell aging variation, balancing time ไม่พอ · " +
+               "<strong>Action:</strong> Extend balancing window, ถ้าไม่ลด → replace weakest module",
+    hvac: "<strong>🌡️ HVAC Failure:</strong> Cell temp พุ่งจาก 28°C → 41°C ใน 30 นาที · " +
+          "<strong>Cause:</strong> Compressor failure, refrigerant leak, filter ตัน · " +
+          "<strong>Action:</strong> De-rate to 30% หรือ stop, fix HVAC, restart from cool state",
+    thermal: "<strong>🔥 THERMAL RUNAWAY WARNING:</strong> Module 3 temp 52°C ขณะ idle, off-gas CO ตรวจพบ · " +
+             "<strong>EMERGENCY!</strong> · " +
+             "<strong>Action:</strong> 1) Isolate module immediately 2) Activate fire suppression standby 3) Evacuate site 4) Call emergency response",
+    soh: "<strong>📉 Accelerated Degradation:</strong> SOH ลด 0.4%/เดือน (target &lt; 0.15%) · " +
+         "<strong>Cause:</strong> High C-rate operation, frequent 100% DoD, high temp · " +
+         "<strong>Action:</strong> ลด DoD, จำกัด C-rate, ตรวจ HVAC, claim warranty ถ้าเกิน",
+    pcs: "<strong>⚠️ PCS Trip:</strong> AC output ตก 0, DC contactor open · BESS เข้า safe idle · " +
+         "<strong>Cause:</strong> IGBT fault, grid disturbance, internal arc · " +
+         "<strong>Action:</strong> อ่าน fault code, reset PCS, ถ้าซ้ำ → ส่ง vendor",
+    isolation: "<strong>🚨 Insulation Fault:</strong> Isolation resistance ตก &lt; 100kΩ · " +
+               "<strong>Cause:</strong> Cable damage, moisture, busbar contamination · " +
+               "<strong>Action:</strong> SAFETY! Lockout, megger test, ห้ามจ่ายไฟจนกว่า resolve"
+  };
+  function bScenario(k) {
+    if (bs[k]) document.getElementById("bess-readout").innerHTML = bs[k];
+  }
+
+  REM.initQuiz(document.getElementById("quiz"));
+
+  // ============== SIMULATORS ==============
+
+  // SIM-B-1: C-Rate vs Cycle Life
+  REM.createSim(document.getElementById("sim-b-1"), {
+    id: "SIM-B-1",
+    title: "C-Rate, DoD & Temperature vs Battery Life",
+    params: [
+      { key: "crate", label: "Avg C-rate", min: 0.1, max: 2.0, step: 0.1, default: 0.5, format: v => v.toFixed(1) + "C" },
+      { key: "dod", label: "Avg DoD (%)", min: 20, max: 100, step: 5, default: 80, format: v => v + "%" },
+      { key: "temp", label: "Avg Cell Temp (°C)", min: 15, max: 55, step: 1, default: 25, format: v => v + "°C" },
+      { key: "cycles", label: "Cycles per day", min: 0.5, max: 4, step: 0.5, default: 1, format: v => v + " cyc/d" },
+      { key: "chem", label: "Chemistry", type: "select", default: "lfp",
+        options: [{ value: "lfp", label: "LFP (LiFePO4)" }, { value: "nmc", label: "NMC" }]
+      },
+    ],
+    presets: [
+      { name: "🐢 Conservative (long life)", values: { crate: 0.25, dod: 50, temp: 25, cycles: 1, chem: "lfp" } },
+      { name: "🏃 Aggressive (fast)", values: { crate: 2.0, dod: 95, temp: 40, cycles: 2, chem: "lfp" } },
+      { name: "🌡️ Hot Climate", values: { crate: 0.5, dod: 80, temp: 45, cycles: 1, chem: "lfp" } },
+      { name: "⚡ Frequency Reg", values: { crate: 1.5, dod: 30, temp: 25, cycles: 4, chem: "lfp" } },
+    ],
+    learningSteps: [
+      { preset: "🐢 Conservative (long life)", text: "Conservative: 0.25C, 50% DoD, 25°C → cycles แทบไม่จำกัด แต่ใช้ capacity แค่ครึ่ง" },
+      { preset: "🏃 Aggressive (fast)", text: "Aggressive: 2C, 95% DoD, 40°C → battery หมดใน 3-4 ปี!" },
+      { highlight: "temp", text: "ลอง slide temp 25 → 45°C → ดู life ลดลงครึ่ง (Arrhenius rule of thumb)" },
+      { highlight: "crate", text: "C-rate สูง = degrade เร็วขึ้น exponential, ไม่ใช่ linear" },
+    ],
+    compute: (p) => {
+      // Empirical model (educational, not actual cell model)
+      // Base cycle life for LFP @ 1C, 80% DoD, 25°C = ~3000-4000 cycles to 80% SOH
+      const baseLifeLFP = 4000;
+      const baseLifeNMC = 2500;
+      const base = p.chem === "lfp" ? baseLifeLFP : baseLifeNMC;
+
+      // C-rate effect: cycles ∝ 1 / sqrt(C/0.5)
+      const cFactor = Math.sqrt(0.5 / Math.max(0.1, p.crate));
+
+      // DoD effect: cycles ∝ 1 / (DoD/80)^1.5
+      const dodFactor = Math.pow(80 / Math.max(20, p.dod), 1.5);
+
+      // Temperature: Arrhenius — for every 10°C above 25°C, life halves
+      const tempFactor = Math.pow(0.5, (p.temp - 25) / 10);
+
+      const cycleLife = base * cFactor * dodFactor * tempFactor;
+      const yearsToEOL = cycleLife / (p.cycles * 365);
+      const totalEnergyThroughput = cycleLife * (p.dod / 100); // in equivalent full cycles
+
+      // LCOS approximation
+      const capex = 10000; // baht per kWh CAPEX
+      const lcosBaht = capex / Math.max(0.01, totalEnergyThroughput);
+
+      return {
+        kpis: [
+          { label: "Cycle Life to 80% SOH", value: REM.fmt(cycleLife, 0), unit: "cycles", sub: "" },
+          { label: "Years to EOL", value: yearsToEOL.toFixed(1), unit: "yrs", sub: yearsToEOL > 12 ? "✓ Long life" : yearsToEOL > 7 ? "Normal" : "⚠ Short" },
+          { label: "Total Energy", value: REM.fmt(totalEnergyThroughput, 0), unit: "EFC", sub: "equivalent full cycles" },
+          { label: "LCOS Estimate", value: "฿" + lcosBaht.toFixed(2), unit: "/kWh", sub: "Levelized" },
+        ],
+        chartType: "bar",
+        chartData: {
+          labels: ["Base", "C-rate", "DoD", "Temperature", "Final"],
+          datasets: [{
+            label: "Cycle Life Factor",
+            data: [
+              base,
+              base * cFactor,
+              base * cFactor * dodFactor,
+              base * cFactor * dodFactor * tempFactor,
+              cycleLife,
+            ].map(v => +v.toFixed(0)),
+            backgroundColor: ["#a8b0c5", cFactor > 1 ? "#22c55e" : "#f59e0b", dodFactor > 1 ? "#22c55e" : "#f59e0b", tempFactor > 1 ? "#22c55e" : "#ef4444", "#06b6d4"],
+          }]
+        },
+        chartOptions: {
+          scales: { x: { ticks: { color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Cycles", color: "#a8b0c5" } } }
+        },
+        insight: `${p.chem.toUpperCase()} battery: <strong>${REM.fmt(cycleLife, 0)} cycles</strong> · ${yearsToEOL.toFixed(1)} years to EOL. ` +
+          `${p.temp > 35 ? "High temp = #1 life killer!" : ""} ` +
+          `<strong>Industry rule:</strong> 0.5C/80% DoD/25°C/1 cycle per day = ~10-15 ปี ` +
+          `(${yearsToEOL > 10 ? "achievable in your setup" : "harder in your setup"})`
+      };
+    }
+  });
+
+  // SIM-B-2: Peak Shaving Optimizer
+  REM.createSim(document.getElementById("sim-b-2"), {
+    id: "SIM-B-2",
+    title: "Peak Shaving Optimizer (Demand Charge Reduction)",
+    params: [
+      { key: "loadPeak", label: "Factory Peak Load (MW)", min: 1, max: 20, step: 0.5, default: 8, format: v => v + " MW" },
+      { key: "loadBase", label: "Base Load (MW)", min: 0.5, max: 10, step: 0.5, default: 3, format: v => v + " MW" },
+      { key: "demandCharge", label: "Demand Charge (฿/kW/month)", min: 50, max: 500, step: 10, default: 220, format: v => "฿" + v },
+      { key: "bessMW", label: "BESS Power (MW)", min: 0.5, max: 10, step: 0.5, default: 3, format: v => v + " MW" },
+      { key: "bessHrs", label: "BESS Duration (hrs)", min: 1, max: 6, step: 0.5, default: 2, format: v => v + " hrs" },
+      { key: "threshold", label: "Shave Threshold (MW)", min: 1, max: 15, step: 0.5, default: 5, format: v => v + " MW" },
+    ],
+    presets: [
+      { name: "🏭 Light Shaving", values: { loadPeak: 8, loadBase: 3, demandCharge: 220, bessMW: 2, bessHrs: 2, threshold: 6 } },
+      { name: "💪 Aggressive Shaving", values: { loadPeak: 8, loadBase: 3, demandCharge: 220, bessMW: 5, bessHrs: 3, threshold: 4 } },
+      { name: "📈 Heavy Industry", values: { loadPeak: 15, loadBase: 8, demandCharge: 350, bessMW: 5, bessHrs: 2, threshold: 11 } },
+    ],
+    learningSteps: [
+      { preset: "🏭 Light Shaving", text: "Light shaving — BESS เล็ก, threshold สูง → ลด peak ได้นิดเดียว แต่ payback ดี" },
+      { preset: "💪 Aggressive Shaving", text: "Aggressive — BESS ใหญ่, threshold ต่ำ → ลด peak มาก แต่ CAPEX สูง" },
+      { highlight: "threshold", text: "ลอง slide threshold ดู — ต่ำเกินไป BESS จะหมดเร็ว peak ไม่ลด" },
+    ],
+    compute: (p) => {
+      // Build hourly load profile (typical factory: ramp up morning, peak afternoon)
+      const hours = Array.from({length: 24}, (_, i) => i);
+      const loadCurve = hours.map(h => {
+        if (h >= 8 && h <= 18) return p.loadBase + (p.loadPeak - p.loadBase) * (Math.sin((h - 8) / 10 * Math.PI) * 0.95 + Math.random() * 0.05);
+        if (h >= 19 && h <= 22) return p.loadBase + (p.loadPeak - p.loadBase) * 0.5;
+        return p.loadBase * (1 + Math.random() * 0.1);
+      });
+
+      // Simulate BESS dispatch: discharge when load > threshold, charge during base load periods
+      const bessEnergyMWh = p.bessMW * p.bessHrs;
+      let soc = bessEnergyMWh * 0.5; // start 50%
+      const shavedLoad = [];
+      const bessDischarge = [];
+      for (let h = 0; h < 24; h++) {
+        const ld = loadCurve[h];
+        let dch = 0;
+        if (ld > p.threshold && soc > 0) {
+          dch = Math.min(ld - p.threshold, p.bessMW, soc);
+          soc -= dch;
+        }
+        // Charge in early morning when load is low
+        if (h < 7 && soc < bessEnergyMWh) {
+          const chg = Math.min(p.bessMW * 0.5, bessEnergyMWh - soc);
+          soc += chg;
+          dch -= chg;
+        }
+        shavedLoad.push(+(ld - Math.max(0, dch)).toFixed(2));
+        bessDischarge.push(+dch.toFixed(2));
+      }
+
+      const peakBefore = Math.max(...loadCurve);
+      const peakAfter = Math.max(...shavedLoad);
+      const peakReductionMW = peakBefore - peakAfter;
+      const monthlySaving = peakReductionMW * 1000 * p.demandCharge; // baht/month
+      const annualSaving = monthlySaving * 12;
+
+      const bessCapex = bessEnergyMWh * 1000 * 12000; // 12,000 baht/kWh
+      const payback = bessCapex / Math.max(1, annualSaving);
+
+      return {
+        kpis: [
+          { label: "Peak Before", value: peakBefore.toFixed(2), unit: "MW", sub: "" },
+          { label: "Peak After", value: peakAfter.toFixed(2), unit: "MW", sub: "↓ " + peakReductionMW.toFixed(2) + " MW" },
+          { label: "Monthly Saving", value: "฿" + REM.fmt(monthlySaving / 1000, 0) + "k", unit: "", sub: "demand charge" },
+          { label: "Payback", value: payback.toFixed(1), unit: "ปี", sub: payback < 6 ? "✓ Good" : payback < 10 ? "OK" : "Long" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: hours.map(h => `${String(h).padStart(2,"0")}:00`),
+          datasets: [
+            { label: "Load (before)", data: loadCurve.map(v => +v.toFixed(2)), borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "Load (after BESS)", data: shavedLoad, borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "Shave Threshold", data: hours.map(() => p.threshold), borderColor: "#fbbf24", borderDash: [4,4], pointRadius: 0, fill: false },
+          ]
+        },
+        chartOptions: { scales: { x: { ticks: { color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Power (MW)", color: "#a8b0c5" } } } },
+        insight: `BESS ${p.bessMW} MW / ${bessEnergyMWh.toFixed(1)} MWh ลด peak ${peakReductionMW.toFixed(2)} MW → ` +
+          `ประหยัด ฿${REM.fmt(monthlySaving/1000, 0)}k/เดือน. Payback ${payback.toFixed(1)} ปี. ` +
+          `${p.threshold < p.loadBase + 1 ? "⚠ Threshold ต่ำเกินไป — BESS หมดเร็ว" : "BESS sizing เหมาะสมกับ peak duration"}`
+      };
+    }
+  });
+
+  // SIM-B-3: SOC Window vs Lifespan
+  REM.createSim(document.getElementById("sim-b-3"), {
+    id: "SIM-B-3",
+    title: "SOC Window vs Lifespan & Energy Throughput",
+    params: [
+      { key: "low", label: "Lower SOC Limit (%)", min: 5, max: 50, step: 5, default: 20, format: v => v + "%" },
+      { key: "high", label: "Upper SOC Limit (%)", min: 50, max: 100, step: 5, default: 80, format: v => v + "%" },
+      { key: "cycles", label: "Cycles per day", min: 0.5, max: 4, step: 0.5, default: 1, format: v => v + " cyc/d" },
+      { key: "capacity", label: "Nominal Capacity (MWh)", min: 1, max: 200, step: 1, default: 40, format: v => v + " MWh" },
+      { key: "tariff", label: "Energy spread arbitrage (฿/kWh)", min: 0.5, max: 4, step: 0.1, default: 2.0, format: v => "฿" + v },
+    ],
+    presets: [
+      { name: "🎯 Recommended 20-80%", values: { low: 20, high: 80, cycles: 1, capacity: 40, tariff: 2 } },
+      { name: "🟢 Conservative 30-70%", values: { low: 30, high: 70, cycles: 1, capacity: 40, tariff: 2 } },
+      { name: "⚡ Full 0-100%", values: { low: 5, high: 100, cycles: 1, capacity: 40, tariff: 2 } },
+      { name: "📊 Shallow 40-60%", values: { low: 40, high: 60, cycles: 2, capacity: 40, tariff: 2 } },
+    ],
+    learningSteps: [
+      { preset: "⚡ Full 0-100%", text: "0-100% SOC — ใช้ capacity เต็ม แต่อายุสั้น ~2,000 cycles" },
+      { preset: "🎯 Recommended 20-80%", text: "20-80% (industry standard) — capacity 60% แต่อายุยืน 4,000+ cycles" },
+      { preset: "🟢 Conservative 30-70%", text: "30-70% — capacity แค่ 40% แต่อายุ 6,000+ cycles" },
+      { preset: "📊 Shallow 40-60%", text: "20% DoD + 2 cycles/วัน → ใช้ในงาน frequency regulation" },
+    ],
+    compute: (p) => {
+      const dod = p.high - p.low;
+      const usable = p.capacity * (dod / 100);
+
+      // Cycle life curve from DoD
+      // Empirical: cycles_to_80%SOH = 4000 × (80/DoD)^1.2 for LFP
+      const cycles = 4000 * Math.pow(80 / Math.max(10, dod), 1.2);
+      const yearsToEOL = cycles / (p.cycles * 365);
+      const totalThroughput = cycles * usable; // total MWh delivered
+
+      const annualRev = usable * p.cycles * 365 * 1000 * p.tariff; // baht/yr
+      const lifeRev = annualRev * yearsToEOL;
+
+      // Compare scenarios
+      const scenarios = [
+        { name: "0-100%", low: 0, high: 100 },
+        { name: "10-90%", low: 10, high: 90 },
+        { name: "20-80%", low: 20, high: 80 },
+        { name: "30-70%", low: 30, high: 70 },
+        { name: "40-60%", low: 40, high: 60 },
+      ].map(s => {
+        const d = s.high - s.low;
+        const u = p.capacity * (d / 100);
+        const c = 4000 * Math.pow(80 / Math.max(10, d), 1.2);
+        return { name: s.name, throughput: c * u, life: c / (p.cycles * 365) };
+      });
+
+      return {
+        kpis: [
+          { label: "DoD per cycle", value: dod, unit: "%", sub: "" },
+          { label: "Usable Energy", value: usable.toFixed(1), unit: "MWh", sub: "per cycle" },
+          { label: "Cycle Life", value: REM.fmt(cycles, 0), unit: "cycles", sub: "to 80% SOH" },
+          { label: "Years to EOL", value: yearsToEOL.toFixed(1), unit: "yrs", sub: "" },
+          { label: "Lifetime Energy", value: REM.fmt(totalThroughput / 1000, 1) + "k", unit: "MWh", sub: "delivered" },
+        ],
+        chartType: "bar",
+        chartData: {
+          labels: scenarios.map(s => s.name),
+          datasets: [{
+            label: "Lifetime Throughput (k MWh)",
+            data: scenarios.map(s => +(s.throughput / 1000).toFixed(1)),
+            backgroundColor: scenarios.map(s => s.name === `${p.low}-${p.high}%` ? "#06b6d4" : "#10b981"),
+          }]
+        },
+        chartOptions: { scales: { x: { ticks: { color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Lifetime Energy (1000 MWh)", color: "#a8b0c5" } } } },
+        insight: `${p.low}-${p.high}% window (DoD ${dod}%): ` +
+          `<strong>${REM.fmt(cycles, 0)} cycles × ${usable.toFixed(1)} MWh = ${REM.fmt(totalThroughput/1000, 1)}k MWh ตลอดอายุ</strong>. ` +
+          `<br>💡 ใช้ capacity เต็ม (DoD 100%) ได้ energy น้อยกว่า เพราะอายุสั้นเร็วเกินไป. ` +
+          `<strong>Sweet spot ≈ 20-80%</strong> สำหรับ utility BESS`
+      };
+    }
+  });
+
+  // SIM-B-4: Thermal Management
+  REM.createSim(document.getElementById("sim-b-4"), {
+    id: "SIM-B-4",
+    title: "Thermal Management — Why HVAC Matters",
+    params: [
+      { key: "ambient", label: "Ambient Temp (°C)", min: 15, max: 50, step: 1, default: 30, format: v => v + "°C" },
+      { key: "crate", label: "C-rate", min: 0.1, max: 2.0, step: 0.1, default: 0.5, format: v => v.toFixed(1) + "C" },
+      { key: "hvac", label: "HVAC Capacity (%)", min: 0, max: 200, step: 10, default: 100, format: v => v + "%" },
+      { key: "insulation", label: "Container Insulation (%)", min: 30, max: 100, step: 10, default: 80, format: v => v + "%" },
+      { key: "duration", label: "Operation Duration (hrs)", min: 0.5, max: 8, step: 0.5, default: 2, format: v => v + " hr" },
+    ],
+    presets: [
+      { name: "✅ Normal Day", values: { ambient: 30, crate: 0.5, hvac: 100, insulation: 80, duration: 2 } },
+      { name: "🌡️ Hot Day + Full Discharge", values: { ambient: 42, crate: 1.0, hvac: 100, insulation: 80, duration: 4 } },
+      { name: "❄️ HVAC Failure", values: { ambient: 35, crate: 0.5, hvac: 30, insulation: 80, duration: 3 } },
+      { name: "🚨 Worst Case", values: { ambient: 45, crate: 1.5, hvac: 50, insulation: 60, duration: 4 } },
+    ],
+    learningSteps: [
+      { preset: "✅ Normal Day", text: "Normal day — temp ขึ้นแล้วคงที่ที่ 30-35°C HVAC handle ได้" },
+      { preset: "🌡️ Hot Day + Full Discharge", text: "Hot day + 1C — temp ขึ้นไป 40°C แต่ HVAC ยัง keep" },
+      { preset: "❄️ HVAC Failure", text: "HVAC fail — temp ขึ้นเรื่อย ๆ ใกล้ derating threshold" },
+      { preset: "🚨 Worst Case", text: "Worst case — temp พุ่งเกิน 55°C → derate + risk!" },
+    ],
+    compute: (p) => {
+      // Simulate cell temperature over time
+      const dt = 0.1; // hr
+      const steps = Math.round(p.duration / dt);
+      const times = Array.from({length: steps + 1}, (_, i) => i * dt);
+      let cellT = p.ambient;
+      const tempCurve = [cellT];
+
+      // Heat generation rate (W) proportional to C^2 (I^2R losses)
+      const heatGen = Math.pow(p.crate, 2) * 50; // arbitrary units
+      // HVAC removal capacity
+      const hvacRemoval = (p.hvac / 100) * 100; // arbitrary
+      // Insulation: higher = ambient less effective
+      const ambientCoupling = (1 - p.insulation / 100) * 5;
+
+      for (let i = 1; i <= steps; i++) {
+        // Cooling effectiveness reduces as cell temp approaches ambient
+        const tempDiff = cellT - p.ambient;
+        const hvacEffect = Math.min(hvacRemoval, hvacRemoval * Math.max(0, tempDiff / 10));
+        const ambientEffect = ambientCoupling * tempDiff;
+        // Net dT/dt = heatGen - hvacEffect - ambientEffect
+        const dTdt = (heatGen - hvacEffect - ambientEffect) * 0.5;
+        cellT += dTdt * dt;
+        cellT = Math.max(p.ambient, cellT);
+        tempCurve.push(+cellT.toFixed(2));
+      }
+
+      const finalT = cellT;
+      const peakT = Math.max(...tempCurve);
+      let status, derateAt;
+      if (peakT > 55) { status = "🚨 CRITICAL — Trip"; derateAt = "Trip at 55°C"; }
+      else if (peakT > 45) { status = "⚠ Derating"; derateAt = "De-rate 50% from 45°C"; }
+      else if (peakT > 35) { status = "Warm — OK"; derateAt = ""; }
+      else { status = "✓ Optimal"; derateAt = ""; }
+
+      const hvacKW = (p.hvac / 100) * 100; // parasitic load %
+      const parasitic = (hvacKW * p.duration); // kWh
+
+      return {
+        kpis: [
+          { label: "Peak Cell Temp", value: peakT.toFixed(1), unit: "°C", sub: status },
+          { label: "Final Temp", value: finalT.toFixed(1), unit: "°C", sub: "" },
+          { label: "HVAC Parasitic", value: parasitic.toFixed(1), unit: "kWh", sub: "during operation" },
+          { label: "Operating Status", value: peakT > 55 ? "TRIP" : peakT > 45 ? "DERATE" : "OK", unit: "", sub: derateAt },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: times.map(t => t.toFixed(1) + "h"),
+          datasets: [
+            { label: "Cell Temp", data: tempCurve, borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "Derate Threshold (45°C)", data: times.map(() => 45), borderColor: "#f59e0b", borderDash: [4,4], pointRadius: 0, fill: false },
+            { label: "Trip Threshold (55°C)", data: times.map(() => 55), borderColor: "#dc2626", borderDash: [4,4], pointRadius: 0, fill: false },
+            { label: "Ambient", data: times.map(() => p.ambient), borderColor: "rgba(107,115,144,0.5)", borderDash: [2,2], pointRadius: 0, fill: false },
+          ]
+        },
+        chartOptions: { scales: { x: { ticks: { color: "#a8b0c5" } }, y: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Temperature (°C)", color: "#a8b0c5" } } } },
+        insight: `Peak ${peakT.toFixed(1)}°C — ${status}. ` +
+          `HVAC ${p.hvac}% (parasitic ${parasitic.toFixed(0)} kWh in ${p.duration}h). ` +
+          `${peakT > 45 ? "⚠ ต้อง derate or stop — accelerated aging!" : "อยู่ใน safe operating envelope"}. ` +
+          `<strong>Key insight:</strong> HVAC ไม่ใช่ overhead — ทุก 10°C ที่ลดได้ = อายุ battery × 2`
+      };
+    }
+  });
+</script>
+</body>
+</html>

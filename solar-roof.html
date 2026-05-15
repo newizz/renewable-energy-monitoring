@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar Rooftop Monitoring · RE-Monitor Academy</title>
+<link rel="stylesheet" href="assets/common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body class="theme-solar-roof">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>RE-Monitor Academy</span>
+  </div>
+  <nav>
+    <a href="index.html">หน้าหลัก</a>
+    <a href="solar-farm.html">Solar Farm</a>
+    <a href="solar-roof.html" class="active">Solar Roof</a>
+    <a href="wind-farm.html">Wind Farm</a>
+    <a href="bess.html">BESS</a>
+    <a href="grid-management.html">Grid</a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <span class="eyebrow">Module 2 · Beginner Track</span>
+    <h1>🏢 Solar Rooftop Monitoring</h1>
+    <p>โซลาร์รูฟท็อปสำหรับโรงงาน/อาคาร (C&amp;I) ต่างจาก Solar Farm ตรงที่ผลิตเพื่อใช้เองเป็นหลัก
+      ส่วนที่เหลือถึงค่อยขายเข้า Grid · เรียนรู้ Net Metering, Self-Consumption Ratio และ Fleet View</p>
+  </section>
+
+  <!-- SECTION 1 - CONCEPT -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">1</span> Concept: Rooftop ต่างจาก Solar Farm อย่างไร</h2>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>🏭 Behind-The-Meter (BTM)</h3>
+        <p style="color: var(--text-2)">
+          Solar Roof ติดตั้งหลังมิเตอร์การไฟฟ้า — ไฟที่ผลิตจะถูกใช้ใน <strong>load ของอาคารก่อน</strong>
+          เหลือเท่าไหร่ถึงค่อยไหลเข้า Grid ผ่าน reverse current
+        </p>
+        <table class="data" style="margin-top: 12px;">
+          <tr><th colspan="2">เปรียบเทียบ Solar Farm vs Rooftop</th></tr>
+          <tr><td><strong>ขนาด</strong></td><td>Farm: 5–500 MW · Roof: 100 kW–5 MW</td></tr>
+          <tr><td><strong>การเชื่อม</strong></td><td>Farm: HV substation · Roof: LV/MV ใต้มิเตอร์</td></tr>
+          <tr><td><strong>Inverter</strong></td><td>Farm: Central · Roof: String/Hybrid</td></tr>
+          <tr><td><strong>Revenue</strong></td><td>Farm: PPA/FiT · Roof: Bill saving + net metering</td></tr>
+          <tr><td><strong>Monitoring</strong></td><td>Farm: SCADA on-site · Roof: Cloud-based fleet</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="analogy">
+          <div class="ico">🏠</div>
+          <h4>Analogy: เหมือนปลูกผักไว้กินเอง</h4>
+          <p style="margin: 8px 0 0; color: var(--text-2)">
+            <strong>Self-Consumption</strong> = ผักที่ปลูกแล้วกินเอง (ไม่ต้องซื้อ = ประหยัด)<br>
+            <strong>Export to Grid</strong> = ผักเหลือ ขายให้เพื่อนบ้าน (ได้เงินคืน)<br>
+            <strong>Import from Grid</strong> = ผักไม่พอ ต้องไปซื้อตลาด (จ่ายเงิน)
+            <br><br>
+            เป้าหมาย: <strong>เพิ่ม Self-Consumption Ratio</strong> เพราะส่วนใหญ่ราคาที่ประหยัดได้
+            จากการใช้เอง สูงกว่าราคาที่ขายคืน Grid
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <strong>💡 ทำไม Rooftop monitoring สำคัญสำหรับโรงงาน:</strong>
+      จาก industry data — รูฟท็อปขนาด 2 MW ที่ไม่มี proper monitoring สูญเสียรายได้
+      <strong>$8,000–$20,000 ต่อปี</strong> จาก soiling, shading, inverter drift, microcrack
+      ที่ไม่ถูกตรวจพบทันเวลา
+    </div>
+  </section>
+
+  <!-- SECTION 2 - LIVE FLEET VIEW -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">2</span> Fleet View — Multi-Site Dashboard</h2>
+      <span class="lead"><span class="live-dot"></span>SIMULATED · 6 sites</span>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi">
+        <div class="label">⚡ Total Generation</div>
+        <div class="value" id="fleet-gen">0<span class="unit">kW</span></div>
+        <div class="delta up">▲ Across 6 sites</div>
+      </div>
+      <div class="kpi">
+        <div class="label">🏠 Self-Consumed</div>
+        <div class="value" id="fleet-self">0<span class="unit">%</span></div>
+        <div class="delta">Target ≥ 75%</div>
+      </div>
+      <div class="kpi">
+        <div class="label">↩️ Exported to Grid</div>
+        <div class="value" id="fleet-exp">0<span class="unit">kW</span></div>
+        <div class="delta info">Net metering credit</div>
+      </div>
+      <div class="kpi">
+        <div class="label">💰 Bill Savings (today)</div>
+        <div class="value" id="fleet-save">฿0<span class="unit"></span></div>
+        <div class="delta up">↗ Estimated</div>
+      </div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top: 18px;">
+      <div class="card">
+        <h3>📈 Generation vs Consumption (24h)</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          กราฟแสดง pattern ของ <strong>load</strong> (สิ่งที่อาคารใช้) เทียบกับ <strong>solar generation</strong>
+          เป้าหมาย: ให้เส้น solar ครอบคลุม load ให้มากที่สุดในช่วงกลางวัน
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-gen-load"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>🏘️ Site Performance Ranking</h3>
+        <p style="color: var(--text-3); font-size: 13px;">
+          เปรียบเทียบ PR ของแต่ละ site ในเครือ — site ที่ต่ำกว่าเฉลี่ย → ต้อง investigate
+        </p>
+        <div class="chart-wrap tall"><canvas id="chart-sites"></canvas></div>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: Self-Consumption Ratio Formula</summary>
+      <p style="color: var(--text-2)">
+        SCR = <code style="background:var(--bg-2); padding:2px 6px; border-radius:4px;">
+        E_self / E_PV_total</code> × 100%
+      </p>
+      <ul style="color: var(--text-2)">
+        <li><strong>E_self</strong> = พลังงานจาก PV ที่ใช้ใน load โดยตรง (kWh)</li>
+        <li><strong>E_PV_total</strong> = พลังงานที่ PV ผลิตทั้งหมด (kWh)</li>
+      </ul>
+      <p style="color: var(--text-2)">
+        <strong>Typical SCR ในประเทศไทย:</strong> โรงงานที่เปิด 24/7 ราว 85–95% ·
+        ออฟฟิศที่เปิดแค่กลางวัน ราว 70–80% · บ้านพักอาศัย ราว 30–50% (ถ้าไม่มี battery)
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 3 - SLD -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">3</span> Single-Line Diagram (BTM Rooftop)</h2>
+      <span class="lead">คลิกที่ component เพื่อดูรายละเอียด</span>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg">
+        <!-- Sun -->
+        <g class="hotspot" data-key="sun">
+          <circle cx="80" cy="70" r="28" fill="#fb923c"/>
+          <text x="80" y="115" text-anchor="middle" fill="#fb923c" font-size="12" font-weight="600">Sun</text>
+        </g>
+
+        <!-- Building -->
+        <g class="hotspot" data-key="building">
+          <path d="M 200 280 L 200 180 L 360 100 L 520 180 L 520 280 Z"
+                fill="#1f2937" stroke="#fb923c" stroke-width="2"/>
+          <!-- PV on roof -->
+          <g>
+            <rect x="240" y="155" width="80" height="35" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1" transform="rotate(-26 280 175)"/>
+            <rect x="340" y="125" width="80" height="35" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1" transform="rotate(-26 380 145)"/>
+          </g>
+          <!-- Windows -->
+          <rect x="230" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <rect x="280" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <rect x="330" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <rect x="380" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <rect x="430" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <rect x="480" y="220" width="25" height="35" fill="#fb923c" opacity="0.4"/>
+          <text x="360" y="305" text-anchor="middle" fill="#fb923c" font-size="13" font-weight="600">Factory / Building</text>
+          <text x="360" y="322" text-anchor="middle" fill="#9ca3af" font-size="11">PV on roof + Loads inside</text>
+        </g>
+
+        <!-- DC to Inverter -->
+        <line x1="520" y1="230" x2="600" y2="230" stroke="#fb923c" stroke-width="3" class="flow-line"/>
+
+        <!-- Inverter -->
+        <g class="hotspot" data-key="inverter">
+          <rect x="600" y="195" width="80" height="70" fill="#1f2937" stroke="#fb923c" stroke-width="2" rx="4"/>
+          <text x="640" y="222" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">String</text>
+          <text x="640" y="237" text-anchor="middle" fill="#fdba74" font-size="11" font-weight="700">Inverter</text>
+          <text x="640" y="255" text-anchor="middle" fill="#fdba74" font-size="10">DC ⇄ AC</text>
+        </g>
+
+        <line x1="680" y1="230" x2="730" y2="230" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- AC Bus -->
+        <g class="hotspot" data-key="acbus">
+          <rect x="730" y="170" width="20" height="120" fill="#22c55e" opacity="0.3"/>
+          <text x="740" y="160" text-anchor="middle" fill="#86efac" font-size="11">AC Bus</text>
+        </g>
+
+        <!-- Load (back into building) -->
+        <line x1="730" y1="200" x2="660" y2="200" stroke="#06b6d4" stroke-width="2.5" class="flow-line" marker-end="url(#ar2)"/>
+        <text x="695" y="190" text-anchor="middle" fill="#67e8f9" font-size="10">to Load</text>
+
+        <!-- Bidirectional Meter -->
+        <g class="hotspot" data-key="meter">
+          <circle cx="800" cy="230" r="22" fill="#374151" stroke="#fbbf24" stroke-width="2"/>
+          <text x="800" y="234" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">⇌</text>
+          <text x="800" y="275" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="600">Bi-Meter</text>
+          <text x="800" y="290" text-anchor="middle" fill="#9ca3af" font-size="10">Import / Export</text>
+        </g>
+
+        <line x1="822" y1="230" x2="900" y2="230" stroke="#22c55e" stroke-width="3" class="flow-line"/>
+
+        <!-- Grid -->
+        <g class="hotspot" data-key="grid">
+          <g stroke="#a78bfa" stroke-width="2.5" fill="none">
+            <path d="M 920 190 L 920 270"/>
+            <path d="M 940 190 L 940 270"/>
+            <path d="M 960 190 L 960 270"/>
+          </g>
+          <text x="940" y="295" text-anchor="middle" fill="#a78bfa" font-size="13" font-weight="600">Grid</text>
+        </g>
+
+        <text x="500" y="350" text-anchor="middle" fill="#6b7390" font-size="10" font-style="italic">
+          → → Solar to Inverter ·  ← AC to Loads ·  ⇌ Excess flows through meter to Grid → →
+        </text>
+      </svg>
+    </div>
+
+    <div class="hotspot-info" id="hotspot-info">
+      👆 คลิกที่ component เพื่อดูรายละเอียด
+    </div>
+  </section>
+
+  <!-- SECTION 4 - FAULT SIMULATOR -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">4</span> Rooftop-specific Fault Simulator</h2>
+    </div>
+
+    <div class="card">
+      <p style="color: var(--text-2)">
+        Rooftop มี fault pattern ที่ต่างจาก Solar Farm — สิ่งที่ operator C&amp;I ควรรู้จัก
+      </p>
+
+      <div class="btn-group" style="margin: 16px 0;">
+        <button class="btn" onclick="rfScenario('normal')">✅ Normal</button>
+        <button class="btn warn" onclick="rfScenario('reverse')">↩️ Reverse Power Flow</button>
+        <button class="btn warn" onclick="rfScenario('shading')">⛅ AC Shading (อาคารข้าง)</button>
+        <button class="btn warn" onclick="rfScenario('comm')">📡 Communication Lost</button>
+        <button class="btn danger" onclick="rfScenario('overvolt')">⚠️ Grid Over-Voltage</button>
+        <button class="btn danger" onclick="rfScenario('rcd')">🚨 RCD/Insulation Fault</button>
+      </div>
+
+      <div id="rf-readout" class="hotspot-info" style="border-left-color: var(--warn);">
+        เลือก scenario เพื่อดู symptom
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>🔬 Advanced: ทำไม Over-Voltage จึงเป็นปัญหาใหญ่ใน Rooftop</summary>
+      <p style="color: var(--text-2)">
+        เมื่อ rooftop หลายแห่งในย่านเดียวกัน export พร้อมกัน — กระแสไหลย้อนเข้า distribution line
+        ทำให้ <strong>voltage rise</strong> ที่จุดที่ห่างจาก substation
+        ถ้าเกิน threshold (เช่น 235V หรือ +10% ของ nominal) inverter จะ trip ตาม
+        IEEE 1547 หรือ Thailand grid code → สูญเสีย generation
+      </p>
+      <p style="color: var(--text-2)">
+        <strong>Mitigation:</strong> Volt-Var droop, Volt-Watt curtailment, on-site BESS, transformer tap change
+      </p>
+    </details>
+  </section>
+
+  <!-- SECTION 5 - SITE TABLE -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">5</span> Multi-Site Status Table (Fleet Operator View)</h2>
+    </div>
+
+    <div class="card" style="padding: 0; overflow-x: auto;">
+      <table class="data" id="sites-table">
+        <thead>
+          <tr>
+            <th>Site</th>
+            <th>Capacity (kWp)</th>
+            <th>Now (kW)</th>
+            <th>Today (kWh)</th>
+            <th>PR</th>
+            <th>SCR</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>SCG-Saraburi-1</strong></td><td>1,500</td><td>1,210</td><td>6,820</td><td>83%</td><td>92%</td><td><span class="badge ok">ONLINE</span></td></tr>
+          <tr><td><strong>SCG-Rayong-2</strong></td><td>2,200</td><td>1,840</td><td>10,100</td><td>81%</td><td>88%</td><td><span class="badge ok">ONLINE</span></td></tr>
+          <tr><td><strong>SCG-Bangsue-Office</strong></td><td>320</td><td>240</td><td>1,440</td><td>78%</td><td>72%</td><td><span class="badge warn">SOILING</span></td></tr>
+          <tr><td><strong>SCG-Khonkaen-3</strong></td><td>800</td><td>520</td><td>3,210</td><td>65%</td><td>85%</td><td><span class="badge crit">INV-2 TRIP</span></td></tr>
+          <tr><td><strong>SCG-Songkhla-Plant</strong></td><td>1,800</td><td>1,520</td><td>8,650</td><td>84%</td><td>94%</td><td><span class="badge ok">ONLINE</span></td></tr>
+          <tr><td><strong>SCG-Chonburi-DC</strong></td><td>2,800</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="badge info">COMMS LOST</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6 - SIMULATORS -->
+  <section class="section" id="sims">
+    <div class="section-header">
+      <h2><span class="num">6</span> 🧪 Interactive Simulators</h2>
+      <span class="lead">2 simulators · ปรับ slider เพื่อทดลอง</span>
+    </div>
+
+    <p style="color: var(--text-2)">
+      ลองออกแบบ rooftop system เอง! ปรับ PV size, Battery, load profile ดูว่า ROI เปลี่ยนอย่างไร
+    </p>
+
+    <div id="sim-sr-1"></div>
+    <div id="sim-sr-2"></div>
+  </section>
+
+  <!-- SECTION 7 - QUIZ -->
+  <section class="section">
+    <div class="section-header">
+      <h2><span class="num">7</span> Knowledge Check</h2>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <h4>5 คำถาม</h4>
+
+      <div class="q" data-answer="1">
+        <div class="q-text">1. อาคาร A มี Self-Consumption Ratio (SCR) = 95% หมายความว่าอะไร?</div>
+        <div class="options">
+          <button class="opt">95% ของพลังงานต้องไปขายเข้า Grid</button>
+          <button class="opt">95% ของพลังงานที่ผลิตได้ ถูกใช้ในอาคารเอง — ดีมาก!</button>
+          <button class="opt">PV ผลิตได้แค่ 95% ของที่ design ไว้</button>
+          <button class="opt">5% ของแผงเสีย</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: SCR คือสัดส่วน "ใช้เอง"</strong>
+          ยิ่งสูงยิ่งดี เพราะส่วนใหญ่ราคาประหยัดได้สูงกว่าราคาขายคืน
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">2. Inverter ทุกตัวในเครือ trip พร้อมกันตอน 13:30 ทุกวันแดดดี
+          น่าจะเกิดอะไร?</div>
+        <div class="options">
+          <button class="opt">Soiling เพิ่ม</button>
+          <button class="opt">เมฆมาบังพร้อมกัน</button>
+          <button class="opt">Grid Over-Voltage — voltage rise จาก export พุ่งสูง</button>
+          <button class="opt">มี cyber attack</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: Over-voltage</strong> ตอนแดดสูงสุด → export สูงสุด → voltage rise สูงสุด
+          → trip ตาม grid code (เช่น 235V upper limit) เป็น pattern ที่พบบ่อยใน area ที่มี rooftop เยอะ
+        </div>
+      </div>
+
+      <div class="q" data-answer="3">
+        <div class="q-text">3. คุณเป็น fleet operator ดูแล 50 sites — site ไหนควรเรียงเป็น
+          ลำดับแรกสำหรับ daily review?</div>
+        <div class="options">
+          <button class="opt">เรียงตามชื่อ site ABC</button>
+          <button class="opt">เรียงตามขนาด kWp มากสุด</button>
+          <button class="opt">เรียงตามอายุ site (เก่าสุดก่อน)</button>
+          <button class="opt">เรียงตาม PR ต่ำสุด + site ที่มี alarm/comms lost</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ: เรียงตาม underperformer</strong> เพราะนั่นคือที่ที่เสียรายได้
+          ส่วน site ปกติให้ระบบ alert เตือนถ้าหลุดจาก baseline
+        </div>
+      </div>
+
+      <div class="q" data-answer="2">
+        <div class="q-text">4. Net Metering คืออะไร?</div>
+        <div class="options">
+          <button class="opt">มาตรวัดที่วัดเฉพาะกระแสที่ใช้</button>
+          <button class="opt">วิธีติดตั้งแผง</button>
+          <button class="opt">โครงสร้างราคา — Import ลบด้วย Export = bill ที่ต้องจ่าย</button>
+          <button class="opt">การ monitor ผ่าน network</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ:</strong> Net Metering ใช้ bi-directional meter วัดทั้ง import และ export
+          แล้วเอามาหักลบกัน เป็นการให้ "credit" สำหรับพลังงานที่ขายคืน
+        </div>
+      </div>
+
+      <div class="q" data-answer="0">
+        <div class="q-text">5. คุณเห็นว่า site หนึ่ง "COMMS LOST" 2 ชั่วโมงแล้ว
+          แต่อาจจะยังผลิตอยู่ก็ได้ — ควรทำอะไรเป็นลำดับแรก?</div>
+        <div class="options">
+          <button class="opt">โทรเช็คทาง site/IT — อาจจะเป็นแค่ network ไม่ใช่ generation</button>
+          <button class="opt">ส่งทีมไปเปลี่ยน inverter ทันที</button>
+          <button class="opt">ปล่อยไว้ก่อน รอ comms กลับมาเอง</button>
+          <button class="opt">ปิด site ทั้งหมด</button>
+        </div>
+        <div class="explain">
+          <strong>✓ คำตอบ:</strong> Communication loss ≠ Generation loss
+          ตรวจสอบ network/data logger ก่อน ป้องกัน false truck roll (ค่าใช้จ่ายสูง)
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="module-footer">
+    <a href="solar-farm.html" class="btn secondary">← Solar Farm</a>
+    <a href="wind-farm.html" class="btn">Module 3: Wind Farm →</a>
+  </div>
+
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+  // Hotspots
+  const hotspotData = {
+    sun: { title: "☀️ Sun", body: "ใน rooftop เราใช้ POA sensor บนหลังคาเช่นเดียวกัน แต่มุมและ tilt ต่างจาก ground-mount" },
+    building: { title: "🏢 Building / Roof PV", body: "Tilt angle มักจะตามมุมหลังคา (5–15°) ไม่ optimum เท่า ground-mount (12–18° สำหรับไทย) → PR ต่ำกว่าเล็กน้อย" },
+    inverter: { title: "⚡ String Inverter", body: "Rooftop ใช้ string inverter (50–150 kW) หรือ central (สำหรับ &gt; 500 kW) - ไม่นิยม central เกิน 1 MW บนหลังคา เพราะการบำรุงรักษายาก" },
+    acbus: { title: "🔌 AC Bus / MDB", body: "Main Distribution Board ของอาคาร — เป็นจุดที่ PV จ่ายเข้า bus เดียวกับ load" },
+    meter: { title: "⇌ Bi-Directional Meter", body: "วัดทั้ง import (จาก grid) และ export (ออก grid) — เป็นหัวใจของ Net Metering / Net Billing" },
+    grid: { title: "⚡ Utility Grid", body: "ในไทย: PEA/MEA distribution. Rooftop ต้องขอเชื่อม + ผ่าน type test ก่อนเปิดใช้งาน" }
+  };
+  REM.bindHotspots(document.querySelector(".diagram"), document.getElementById("hotspot-info"), hotspotData);
+
+  // Charts
+  REM.whenChartReady(() => {
+    const dft = REM.chartDefaults();
+    const labels = REM.hoursLabels(0, 24);
+    const irr = REM.solarIrradianceCurve(24, 920);
+    const gen = REM.solarPowerFromIrradiance(irr, 5000, 0.80); // 5 MW fleet
+    // Load profile: factory shape - high during business hours
+    const load = labels.map((_, h) => {
+      if (h >= 7 && h <= 18) return 3500 + Math.random()*400 - 200;
+      if (h >= 19 && h <= 22) return 2500 + Math.random()*300;
+      return 1200 + Math.random()*200;
+    });
+
+    window.chartGenLoad = new Chart(document.getElementById("chart-gen-load"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Load (kW)", data: load, borderColor: "#06b6d4", backgroundColor: "rgba(6,182,212,0.15)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+          { label: "Solar Generation (kW)", data: gen, borderColor: "#fb923c", backgroundColor: "rgba(251,146,60,0.25)", fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2 },
+        ]
+      },
+      options: dft
+    });
+
+    const siteNames = ["Saraburi-1","Rayong-2","Bangsue","Khonkaen-3","Songkhla","Chonburi-DC"];
+    const sitePR = [83, 81, 78, 65, 84, 0];
+    window.chartSites = new Chart(document.getElementById("chart-sites"), {
+      type: "bar",
+      data: {
+        labels: siteNames,
+        datasets: [{
+          label: "Performance Ratio (%)",
+          data: sitePR,
+          backgroundColor: sitePR.map(v => v === 0 ? "#6b7390" : v < 70 ? "#ef4444" : v < 80 ? "#f59e0b" : "#22c55e")
+        }]
+      },
+      options: {
+        ...dft,
+        indexAxis: "y",
+        scales: { x: { ...dft.scales.x, max: 100 }, y: dft.scales.y }
+      }
+    });
+
+    // KPI live updater
+    let h = 12;
+    const upd = () => {
+      const i = Math.round(h) % 24;
+      const g = gen[i] || 0;
+      const l = load[i] || 0;
+      const exp = Math.max(0, g - l);
+      const self = Math.min(g, l);
+      const scr = g > 0 ? Math.round((self / g) * 100) : 0;
+      const save = Math.round((self * 4.5 + exp * 2.5)); // baht: 4.5/kWh saved, 2.5/kWh exported
+
+      document.getElementById("fleet-gen").innerHTML = REM.fmt(g, 0) + '<span class="unit">kW</span>';
+      document.getElementById("fleet-self").innerHTML = scr + '<span class="unit">%</span>';
+      document.getElementById("fleet-exp").innerHTML = REM.fmt(exp, 0) + '<span class="unit">kW</span>';
+      document.getElementById("fleet-save").innerHTML = "฿" + REM.fmt(save, 0);
+
+      h += 0.5;
+    };
+    upd();
+    REM.liveTick(upd, 3000);
+  });
+
+  // Fault simulator
+  const rfScenarios = {
+    normal: { msg: "<strong>Normal:</strong> ทุก site online · SCR ~85% · ไม่มี alarm" },
+    reverse: { msg: "<strong>↩️ Reverse Power Flow:</strong> Solar ผลิตเกิน load → กระแสไหลย้อนเข้า Grid · " +
+                   "<strong>Note:</strong> ไม่ใช่ fault! เป็น operation ปกติของ rooftop · " +
+                   "ตรวจสอบ: bi-directional meter ทำงานปกติไหม, MEA/PEA อนุญาต export?" },
+    shading: { msg: "<strong>⛅ Shading จากอาคารข้าง:</strong> เฉพาะบาง row ตกในช่วงบ่าย (ตึกข้างบัง) · " +
+                   "<strong>Action:</strong> ตรวจ string-level data, อาจปรับ layout หรือเปลี่ยนเป็น micro-inverter/optimizer" },
+    comm: { msg: "<strong>📡 Communication Lost:</strong> Data logger ตอบสนอง · " +
+                "<strong>Note:</strong> Generation อาจยังปกติ! · " +
+                "<strong>Action:</strong> 1) Ping site internet 2) Restart data logger 3) ถ้านาน → truck roll" },
+    overvolt: { msg: "<strong>⚠️ Grid Over-Voltage:</strong> Voltage &gt; 235V → inverter trip ตาม IEEE 1547 / TH grid code · " +
+                    "<strong>Root cause:</strong> หลาย rooftop ในย่านเดียวกัน export พร้อมกัน → voltage rise · " +
+                    "<strong>Mitigation:</strong> Volt-Var droop, BESS, ขอ PEA ปรับ tap" },
+    rcd: { msg: "<strong>🚨 RCD / Insulation Fault:</strong> ค่า isolation resistance ตก &lt; threshold · " +
+               "<strong>Root cause:</strong> ฉนวนเสื่อม, น้ำเข้า junction box, สายขาด · " +
+               "<strong>Action:</strong> Safety first! Isolate string, ตรวจด้วย megger ก่อนกลับมา energize" }
+  };
+  function rfScenario(k) {
+    const s = rfScenarios[k];
+    if (s) document.getElementById("rf-readout").innerHTML = s.msg;
+  }
+
+  REM.initQuiz(document.getElementById("quiz"));
+
+  // ============== SIMULATORS ==============
+
+  // SIM-SR-1: Self-Consumption Optimizer (with BESS)
+  REM.createSim(document.getElementById("sim-sr-1"), {
+    id: "SIM-SR-1",
+    title: "Self-Consumption Optimizer (+ optional BESS)",
+    params: [
+      { key: "pv", label: "PV Size (kWp)", min: 50, max: 3000, step: 50, default: 500, format: v => v + " kWp" },
+      { key: "bess", label: "Battery Size (kWh)", min: 0, max: 1000, step: 50, default: 0, format: v => v ? v + " kWh" : "ไม่มี battery" },
+      { key: "loadType", label: "Load Profile", type: "select", default: "factory",
+        options: [
+          { value: "factory", label: "🏭 โรงงาน (24/7)" },
+          { value: "office", label: "🏢 ออฟฟิศ (8AM-6PM)" },
+          { value: "night", label: "🌙 กะดึก (6PM-6AM)" },
+          { value: "home", label: "🏠 บ้าน (peak เย็น)" },
+        ]
+      },
+      { key: "loadPeak", label: "Peak Load (kW)", min: 50, max: 2000, step: 50, default: 400, format: v => v + " kW" },
+      { key: "import", label: "Import Tariff (฿/kWh)", min: 3.0, max: 6.0, step: 0.1, default: 4.5, format: v => "฿" + v },
+      { key: "export", label: "Export Tariff (฿/kWh)", min: 1.0, max: 4.0, step: 0.1, default: 2.2, format: v => "฿" + v },
+    ],
+    presets: [
+      { name: "🏭 Factory 24/7 ไม่มี BESS", values: { pv: 1000, bess: 0, loadType: "factory", loadPeak: 800, import: 4.5, export: 2.2 } },
+      { name: "🏭 Factory + BESS 500 kWh", values: { pv: 1000, bess: 500, loadType: "factory", loadPeak: 800, import: 4.5, export: 2.2 } },
+      { name: "🏢 Office (closing 6PM)", values: { pv: 500, bess: 0, loadType: "office", loadPeak: 400, import: 4.5, export: 2.2 } },
+      { name: "🏢 Office + BESS", values: { pv: 500, bess: 300, loadType: "office", loadPeak: 400, import: 4.5, export: 2.2 } },
+    ],
+    learningSteps: [
+      { preset: "🏭 Factory 24/7 ไม่มี BESS", text: "โรงงาน 24/7 — load ตรงกับช่วง solar ผลิต SCR สูงอยู่แล้ว" },
+      { preset: "🏢 Office (closing 6PM)", text: "ออฟฟิศปิด 6 โมงเย็น — solar ผลิตตอนเที่ยง แต่ load ก็พีคตรงนั้น OK" },
+      { highlight: "bess", preset: "🏢 Office + BESS", text: "ลองเพิ่ม BESS ดู — เก็บไฟส่วนเกินไว้ใช้กลางคืน → SCR เพิ่มขึ้น" },
+      { highlight: "pv", text: "ลองเพิ่ม PV ขนาดใหญ่กว่า load — SCR จะลด เพราะ export มากกว่า self-use" },
+    ],
+    compute: (p) => {
+      // 24h hourly simulation
+      const hours = Array.from({length: 24}, (_, i) => i);
+      const irr = REM.solarIrradianceCurve(24, 1000, 0.05);
+      const pvGen = irr.map(g => (g / 1000) * p.pv * 0.78); // kW
+
+      // Load profile shapes
+      function loadAt(h) {
+        if (p.loadType === "factory") return p.loadPeak * (0.75 + Math.random() * 0.1);
+        if (p.loadType === "office") return h >= 7 && h <= 18 ? p.loadPeak * (0.7 + Math.random() * 0.2) : p.loadPeak * 0.15;
+        if (p.loadType === "night") return (h >= 18 || h <= 6) ? p.loadPeak * (0.7 + Math.random() * 0.2) : p.loadPeak * 0.15;
+        if (p.loadType === "home") return h >= 18 && h <= 22 ? p.loadPeak : h >= 6 && h <= 17 ? p.loadPeak * 0.35 : p.loadPeak * 0.2;
+        return p.loadPeak * 0.5;
+      }
+      const load = hours.map(loadAt);
+
+      // Naive dispatch with BESS
+      let soc = p.bess * 0.5; // start half
+      const direct = []; // self-consumed directly
+      const charged = []; // BESS charging
+      const discharged = []; // BESS discharging to load
+      const exported = []; // to grid
+      const imported = []; // from grid
+
+      for (let h = 0; h < 24; h++) {
+        const gen = pvGen[h];
+        const ld = load[h];
+        let dir = Math.min(gen, ld);
+        let extra = gen - dir;
+        let need = ld - dir;
+        let chg = 0, dch = 0, exp = 0, imp = 0;
+
+        if (extra > 0 && p.bess > 0 && soc < p.bess) {
+          chg = Math.min(extra, p.bess - soc, p.bess * 0.5); // 0.5C max charge
+          soc += chg * 0.95; // efficiency
+          extra -= chg;
+        }
+        if (extra > 0) exp = extra;
+
+        if (need > 0 && p.bess > 0 && soc > p.bess * 0.1) {
+          dch = Math.min(need, soc - p.bess * 0.1, p.bess * 0.5);
+          soc -= dch / 0.95;
+          need -= dch;
+        }
+        if (need > 0) imp = need;
+
+        direct.push(+dir.toFixed(1));
+        charged.push(+chg.toFixed(1));
+        discharged.push(+dch.toFixed(1));
+        exported.push(+exp.toFixed(1));
+        imported.push(+imp.toFixed(1));
+      }
+
+      const totalGen = pvGen.reduce((a, b) => a + b, 0);
+      const totalLoad = load.reduce((a, b) => a + b, 0);
+      const totalDirect = direct.reduce((a, b) => a + b, 0);
+      const totalDischarged = discharged.reduce((a, b) => a + b, 0);
+      const totalExport = exported.reduce((a, b) => a + b, 0);
+      const totalImport = imported.reduce((a, b) => a + b, 0);
+      const scr = totalGen > 0 ? ((totalDirect + totalDischarged * 0.95) / totalGen * 100) : 0;
+      const savings = (totalDirect + totalDischarged * 0.95) * p.import + totalExport * p.export - totalImport * 0; // saved kWh × import baht + export revenue
+
+      const billBefore = totalLoad * p.import;
+      const billAfter = totalImport * p.import - totalExport * p.export;
+      const dailyDelta = billBefore - billAfter;
+      const annualSave = dailyDelta * 365;
+
+      // CAPEX estimate
+      const pvCost = p.pv * 25000; // 25k ฿/kWp installed
+      const bessCost = p.bess * 12000; // 12k ฿/kWh installed
+      const totalCost = pvCost + bessCost;
+      const payback = totalCost / Math.max(1, annualSave);
+
+      return {
+        kpis: [
+          { label: "SCR", value: scr.toFixed(0), unit: "%", sub: scr >= 80 ? "✓ Excellent" : scr >= 60 ? "Good" : "Low — export heavy" },
+          { label: "Daily Saving", value: "฿" + REM.fmt(dailyDelta, 0), unit: "", sub: "vs no PV" },
+          { label: "Annual Saving", value: "฿" + REM.fmt(annualSave / 1e6, 2) + "M", unit: "", sub: "approx" },
+          { label: "Payback", value: payback.toFixed(1), unit: "ปี", sub: payback < 7 ? "Good ROI" : payback < 10 ? "OK" : "Long" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: hours.map(h => `${String(h).padStart(2,"0")}:00`),
+          datasets: [
+            { label: "Load (kW)", data: load.map(v => +v.toFixed(0)), borderColor: "#06b6d4", backgroundColor: "rgba(6,182,212,0.18)", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "PV Generation", data: pvGen.map(v => +v.toFixed(0)), borderColor: "#fb923c", backgroundColor: "rgba(251,146,60,0.18)", fill: false, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+            { label: "Exported to Grid", data: exported, borderColor: "#a78bfa", backgroundColor: "rgba(167,139,250,0.18)", fill: true, tension: 0.3, pointRadius: 0 },
+            ...(p.bess > 0 ? [{ label: "From Battery", data: discharged, borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,0.18)", fill: false, tension: 0.3, pointRadius: 0 }] : [])
+          ]
+        },
+        insight: "SCR " + scr.toFixed(0) + "% (" +
+          (scr >= 80 ? "ดีเยี่ยม! load สอดคล้องกับ solar generation" :
+           "load profile ไม่ match กับ solar — " + (p.bess === 0 ? "ลอง add battery ดู" : "อาจต้องเพิ่ม battery") + ".") +
+          ") · Annual saving " + REM.fmt(annualSave / 1e6, 2) + "M ฿ · Payback " + payback.toFixed(1) + " ปี." +
+          (p.bess > 0 ? " BESS เพิ่ม SCR ราว 10-25% แต่เพิ่ม CAPEX " + REM.fmt(bessCost / 1e6, 1) + "M ฿" : "")
+      };
+    }
+  });
+
+  // SIM-SR-2: Voltage Rise Calculator
+  REM.createSim(document.getElementById("sim-sr-2"), {
+    id: "SIM-SR-2",
+    title: "Distribution Voltage Rise from Multi-Rooftop Export",
+    params: [
+      { key: "n", label: "จำนวน Rooftop sites", min: 1, max: 30, step: 1, default: 10, format: v => v + " sites" },
+      { key: "exp", label: "Export per site (kW)", min: 5, max: 200, step: 5, default: 50, format: v => v + " kW" },
+      { key: "len", label: "Feeder Length (km)", min: 0.5, max: 10, step: 0.5, default: 3, format: v => v + " km" },
+      { key: "r", label: "Cable Resistance (Ω/km)", min: 0.2, max: 1.5, step: 0.05, default: 0.6, format: v => v + " Ω/km" },
+      { key: "tap", label: "Transformer Tap (%)", min: -5, max: 5, step: 0.5, default: 0, format: v => (v >= 0 ? "+" : "") + v + "%" },
+    ],
+    presets: [
+      { name: "🏙️ Single Plant (no problem)", values: { n: 1, exp: 100, len: 2, r: 0.5, tap: 0 } },
+      { name: "🏘️ Light Penetration", values: { n: 5, exp: 50, len: 3, r: 0.6, tap: 0 } },
+      { name: "⚠️ Heavy Penetration", values: { n: 20, exp: 100, len: 4, r: 0.7, tap: 0 } },
+      { name: "✅ Heavy + Tap Adjusted", values: { n: 20, exp: 100, len: 4, r: 0.7, tap: -3 } },
+    ],
+    learningSteps: [
+      { preset: "🏙️ Single Plant (no problem)", text: "Plant เดียว export 100 kW ไม่มีปัญหา voltage" },
+      { preset: "🏘️ Light Penetration", text: "5 sites รวม 250 kW — voltage rise เล็กน้อย ยังปลอดภัย" },
+      { preset: "⚠️ Heavy Penetration", text: "20 sites × 100 kW = 2 MW! Voltage rise เกิน 10% inverter trip!" },
+      { preset: "✅ Heavy + Tap Adjusted", text: "ลด transformer tap ลง -3% → กลับมาปลอดภัย แต่ utility ต้องเข้ามาช่วย" },
+    ],
+    compute: (p) => {
+      // Voltage rise calculation along feeder
+      // Simplified: ΔV = (R * I * length) - assuming distributed export evenly
+      const nomVoltage = 230; // V (single phase) - per phase
+      const tapAdjusted = nomVoltage * (1 + p.tap / 100);
+      const totalCurrent = (p.n * p.exp * 1000) / (3 * nomVoltage * 0.95); // amps for 3-phase
+      const totalR = p.r * p.len;
+      const deltaV = totalR * totalCurrent * Math.cos(0); // simplified
+      const endVoltage = tapAdjusted + deltaV;
+      const endPu = endVoltage / 230;
+
+      // Voltage profile along feeder
+      const segs = 20;
+      const positions = Array.from({length: segs + 1}, (_, i) => (i / segs) * p.len);
+      // Linear-ish rise from substation to end
+      const voltageProfile = positions.map(pos => {
+        const frac = pos / p.len;
+        const v = tapAdjusted + deltaV * frac;
+        return +(v / 230).toFixed(4); // pu
+      });
+
+      const violation = endPu > 1.1 ? "TRIP (>1.10 pu)" : endPu > 1.05 ? "Warning (>1.05 pu)" : "OK";
+
+      return {
+        kpis: [
+          { label: "Total Export", value: REM.fmt(p.n * p.exp / 1000, 2), unit: "MW", sub: p.n + " sites" },
+          { label: "ΔV Rise", value: ((deltaV / 230) * 100).toFixed(1), unit: "%", sub: "end of feeder" },
+          { label: "Voltage at End", value: endPu.toFixed(3), unit: "pu", sub: violation },
+          { label: "Status", value: endPu > 1.1 ? "🚨 TRIP" : endPu > 1.05 ? "⚠️ Watch" : "✓ Safe", unit: "", sub: "" },
+        ],
+        chartType: "line",
+        chartData: {
+          labels: positions.map(p => p.toFixed(1) + " km"),
+          datasets: [
+            { label: "Voltage (pu)", data: voltageProfile, borderColor: "#fb923c", backgroundColor: "rgba(251,146,60,0.18)", fill: true, tension: 0.2, pointRadius: 3, borderWidth: 2 },
+            { label: "Upper Limit (1.10 pu)", data: positions.map(() => 1.10), borderColor: "#ef4444", borderDash: [4,4], pointRadius: 0, fill: false, borderWidth: 1 },
+            { label: "Nominal (1.00 pu)", data: positions.map(() => 1.00), borderColor: "rgba(107,115,144,0.5)", borderDash: [2,3], pointRadius: 0, fill: false, borderWidth: 1 },
+          ]
+        },
+        chartOptions: {
+          scales: {
+            x: { ticks: { color: "#a8b0c5" }, title: { display: true, text: "Distance from substation (km)", color: "#a8b0c5" } },
+            y: { ticks: { color: "#a8b0c5" }, min: 0.95, max: 1.15, title: { display: true, text: "Voltage (pu)", color: "#a8b0c5" } }
+          }
+        },
+        insight: `${p.n} sites × ${p.exp} kW = ${REM.fmt(p.n * p.exp / 1000, 2)} MW เข้า feeder. ` +
+          `End voltage = <strong>${endPu.toFixed(3)} pu</strong>. ` +
+          `${endPu > 1.10 ? "Inverter หลายตัวจะ trip! ต้อง: 1) Volt-Var droop ใน inverter 2) BESS absorb 3) Tap change at substation" : endPu > 1.05 ? "เริ่มกังวล — ควร enable Volt-Var function" : "Safe — feeder รับได้สบาย"}`
+      };
+    }
+  });
+</script>
+</body>
+</html>
